@@ -13,7 +13,9 @@ class AccountEntity(BaseModel):
     id: int = Field(description="アカウントの内部ID。")
     exchange_id: int = Field(description="所属する取引所のID。")
     name: str = Field(description="アカウントの識別名（例: 'bybit_main_spot'）。ログやアラートでの表示に使う。")
-    account_type: AccountType = Field(description="口座種別。戦略が要求する取引形態（現物・先物・信用など）との整合チェックに使う。")
+    account_type: AccountType = Field(
+        description="口座種別。戦略が要求する取引形態（現物・先物・信用など）との整合チェックに使う。"
+    )
     created_at: datetime = Field(description="アカウントレコードの作成日時。")
 
     @classmethod

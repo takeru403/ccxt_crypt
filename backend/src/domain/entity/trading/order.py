@@ -17,15 +17,23 @@ class OrderEntity(BaseModel):
     asset_id: int = Field(description="注文対象アセットのID。")
     exchange_order_id: str | None = Field(description="取引所側の注文ID。キャンセルや状態照会で取引所APIに渡す識別子。")
     side: OrderSide = Field(description="売買の方向（buy / sell）。")
-    order_type: OrderType = Field(description="注文種別。成行は即時約定を期待し、指値はスリッページを抑制したい場合に使う。")
-    status: OrderStatus = Field(description="現在の注文状態。戦略ループがポーリングして約定待ち・部分約定・完全約定・キャンセルに応じた次のアクションを決定する起点。")
+    order_type: OrderType = Field(
+        description="注文種別。成行は即時約定を期待し、指値はスリッページを抑制したい場合に使う。"
+    )
+    status: OrderStatus = Field(
+        description="現在の注文状態。戦略ループがポーリングして約定待ち・部分約定・完全約定・キャンセルに応じた次のアクションを決定する起点。"
+    )
     amount: Quantity = Field(description="発注数量。")
     price: Price | None = Field(description="指値価格。成行（MARKET）の場合は None。")
-    filled_amount: Quantity = Field(description="累積約定数量。amount との差が残数量であり、部分約定の追跡や追加発注の判断に使う。")
+    filled_amount: Quantity = Field(
+        description="累積約定数量。amount との差が残数量であり、部分約定の追跡や追加発注の判断に使う。"
+    )
     avg_fill_price: Price | None = Field(description="平均約定価格。実現損益の計算基準。約定がなければ None。")
     fee: Fee | None = Field(description="支払い済み手数料。コスト計算・純損益算出に加算する。")
     fee_currency: Currency | None = Field(description="手数料の通貨。")
-    strategy_run_id: int | None = Field(description="紐付く戦略セッションのID。戦略停止時に未約定注文を一括キャンセルする対象の絞り込みに使う。")
+    strategy_run_id: int | None = Field(
+        description="紐付く戦略セッションのID。戦略停止時に未約定注文を一括キャンセルする対象の絞り込みに使う。"
+    )
     placed_at: datetime = Field(description="注文発行時刻。")
     updated_at: datetime = Field(description="注文状態の最終更新時刻。")
     closed_at: datetime | None = Field(description="約定・キャンセルが確定した時刻。約定までのレイテンシ計測に使う。")

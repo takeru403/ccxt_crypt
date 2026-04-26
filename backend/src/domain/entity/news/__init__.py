@@ -1,11 +1,11 @@
 from .analysis import NewsAnalysisEntity, TradingSignal
-from .article import NewsArticleEntity, RawNewsItem
-from .source import NewsSourceEntity
+from .normalized_news import NormalizedNewsEntity
+from .raw_news import RawNewsEntity, RawNewsItem
 
 __all__ = [
-    "NewsSourceEntity",
-    "NewsArticleEntity",
     "RawNewsItem",
+    "RawNewsEntity",
+    "NormalizedNewsEntity",
     "NewsAnalysisEntity",
     "TradingSignal",
 ]

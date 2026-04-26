@@ -15,11 +15,17 @@ class PositionEntity(BaseModel):
     id: int = Field(description="ポジションの内部ID。")
     account_id: int = Field(description="このポジションを保有するアカウントのID。")
     asset_id: int = Field(description="ポジションの対象アセットのID。")
-    side: PositionSide = Field(description="ポジション方向。FLAT はノーポジションを意味し、エントリー条件評価を開始してよいタイミングの判断に使う。")
+    side: PositionSide = Field(
+        description="ポジション方向。FLAT はノーポジションを意味し、エントリー条件評価を開始してよいタイミングの判断に使う。"
+    )
     amount: Quantity = Field(description="保有数量。リスク量（notional = amount × 現在価格）の計算に使う。")
     avg_entry_price: Price | None = Field(description="平均取得単価。含み損益の計算基準。ポジションがなければ None。")
-    unrealized_pnl: Pnl | None = Field(description="含み損益。ストップロスや利確ラインとの比較対象。正が利益、負が損失。最新価格でユースケース層が都度再計算して更新する。")
-    updated_at: datetime = Field(description="ポジション情報の最終更新時刻。古い情報に基づく誤判断を防ぐ鮮度チェックに使う。")
+    unrealized_pnl: Pnl | None = Field(
+        description="含み損益。ストップロスや利確ラインとの比較対象。正が利益、負が損失。最新価格でユースケース層が都度再計算して更新する。"
+    )
+    updated_at: datetime = Field(
+        description="ポジション情報の最終更新時刻。古い情報に基づく誤判断を防ぐ鮮度チェックに使う。"
+    )
 
     @classmethod
     def from_orm(cls, obj: object) -> PositionEntity:

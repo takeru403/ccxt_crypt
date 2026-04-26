@@ -1,0 +1,46 @@
+repos:
+  - repo: local
+    hooks:
+      # -------------------------------------------------------
+      # Python: fmt（ruff format + ruff check --fix）
+      # -------------------------------------------------------
+      - id: py-fmt
+        name: python fmt
+        language: system
+        entry: bash -c 'cd backend && just fmt'
+        types: [python]
+        pass_filenames: false
+        stages: [pre-push]
+
+      # -------------------------------------------------------
+      # Python: lint（ruff check + ruff format --check）
+      # -------------------------------------------------------
+      - id: py-lint
+        name: python lint
+        language: system
+        entry: bash -c 'cd backend && just lint'
+        types: [python]
+        pass_filenames: false
+        stages: [pre-push]
+
+      # -------------------------------------------------------
+      # Terraform: fmt
+      # -------------------------------------------------------
+      - id: tf-fmt
+        name: terraform fmt
+        language: system
+        entry: bash -c 'cd backend && just tf-fmt'
+        files: \.tf$
+        pass_filenames: false
+        stages: [pre-push]
+
+      # -------------------------------------------------------
+      # Terraform: tflint
+      # -------------------------------------------------------
+      - id: tf-lint
+        name: terraform lint
+        language: system
+        entry: bash -c 'cd backend && just tf-lint'
+        files: \.tf$
+        pass_filenames: false
+        stages: [pre-push]

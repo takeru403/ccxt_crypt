@@ -1,0 +1,143 @@
+root      := justfile_directory()
+compose   := root / "docker-compose.yml"
+sql       := root / "data" / "insert_test_data.sql"
+tf_dir    := root / ".." / "terraform"
+
+default:
+    @echo "利用可能なコマンド"
+    @echo ""
+    @echo "--- セットアップ ---"
+    @echo "setup                                            : 開発環境を作成（uv sync）"
+    @echo ""
+    @echo "--- DB（ローカル Docker）---"
+    @echo "db-up                                            : PostgreSQL を Docker で起動（localhost:5433）"
+    @echo "db-down                                          : PostgreSQL を停止"
+    @echo "db-psql                                          : ローカル DB に psql で接続"
+    @echo "db-seed                                          : insert_test_data.sql をローカル DB へ投入"
+    @echo "db-migrate                                       : alembic upgrade head を実行"
+    @echo "db-revision name=''                              : 新しい alembic リビジョンを作成"
+    @echo "db-current                                       : 現在の alembic リビジョンを表示"
+    @echo "db-reset                                         : DB を drop → migrate → seed で再構築"
+    @echo ""
+    @echo "--- 取引所同期（要 API キー）---"
+    @echo "sync-ohlcv [asset_id] [symbol] [tf] [limit]       : OHLCV を取引所から取得して DB に保存"
+    @echo "  例: just sync-ohlcv 1 'BTC/USDT' 1h 500"
+    @echo "sync-balance [account_id]                          : 残高を取引所から取得して DB に保存"
+    @echo "sync-positions [account_id] [exchange_id]          : ポジションを取引所から取得して DB に反映"
+    @echo ""
+    @echo "--- 参照（DB から表示）---"
+    @echo "show-ohlcv [asset_id] [tf] [limit]                 : OHLCV を表示"
+    @echo "  例: just show-ohlcv 1 1h 10"
+    @echo "show-balance [account_id]                          : 最新残高を表示"
+    @echo "show-news [asset_id] [limit]                       : 直近ニュースを表示"
+    @echo "show-analysis [asset_id] [limit]                   : ニュース分析結果を表示"
+    @echo ""
+    @echo "--- 開発 ---"
+    @echo "lint                                              : ruff check + format --check"
+    @echo "fmt                                               : ruff format + check --fix"
+    @echo "typecheck                                         : pyright による型チェック"
+    @echo "test                                              : pytest を実行"
+    @echo "tf-fmt                                            : terraform fmt -recursive"
+    @echo "tf-lint                                           : tflint --recursive"
+    @echo "check                                             : fmt + lint + tf-fmt + tf-lint（pre-push 前検証）"
+
+# ---------------------------------------------------------------
+# セットアップ
+# ---------------------------------------------------------------
+
+setup:
+    uv sync
+
+# ---------------------------------------------------------------
+# DB（ローカル Docker）
+# ---------------------------------------------------------------
+
+db-up:
+    docker compose -f "{{ compose }}" up -d postgres
+    @echo "PostgreSQL 起動待機中..."
+    @docker compose -f "{{ compose }}" exec postgres sh -c 'until pg_isready -U postgres -d ccxt_crypt; do sleep 1; done'
+    @echo "PostgreSQL 起動完了 (localhost:5433 / DB: ccxt_crypt)"
+
+db-down:
+    docker compose -f "{{ compose }}" down
+
+db-psql:
+    docker compose -f "{{ compose }}" exec postgres psql -U postgres -d ccxt_crypt
+
+db-seed: db-up
+    docker compose -f "{{ compose }}" exec -T postgres psql -U postgres -d ccxt_crypt < "{{ sql }}"
+
+db-migrate:
+    uv run alembic upgrade head
+
+db-revision name='':
+    uv run alembic revision --autogenerate -m "{{ name }}"
+
+db-current:
+    uv run alembic current
+
+db-reset: db-up
+    docker compose -f "{{ compose }}" exec postgres psql -U postgres -c "DROP DATABASE IF EXISTS ccxt_crypt;"
+    docker compose -f "{{ compose }}" exec postgres psql -U postgres -c "CREATE DATABASE ccxt_crypt;"
+    uv run alembic upgrade head
+    docker compose -f "{{ compose }}" exec -T postgres psql -U postgres -d ccxt_crypt < "{{ sql }}"
+    @echo "DB リセット完了"
+
+# ---------------------------------------------------------------
+# 取引所同期（要 API キー）
+# ---------------------------------------------------------------
+
+sync-ohlcv asset_id='1' symbol='BTC/USDT' tf='1h' limit='500':
+    uv run python main.py sync-ohlcv --asset-id {{ asset_id }} --symbol "{{ symbol }}" --timeframe {{ tf }} --limit {{ limit }}
+
+sync-balance account_id='1':
+    uv run python main.py sync-balance --account-id {{ account_id }}
+
+sync-positions account_id='2' exchange_id='1':
+    uv run python main.py sync-positions --account-id {{ account_id }} --exchange-id {{ exchange_id }}
+
+# ---------------------------------------------------------------
+# 参照（DB から表示）
+# ---------------------------------------------------------------
+
+show-ohlcv asset_id='1' tf='1h' limit='10':
+    uv run python main.py show-ohlcv --asset-id {{ asset_id }} --timeframe {{ tf }} --limit {{ limit }}
+
+show-balance account_id='1':
+    uv run python main.py show-balance --account-id {{ account_id }}
+
+show-news asset_id='1' limit='10':
+    uv run python main.py show-news --asset-id {{ asset_id }} --limit {{ limit }}
+
+show-analysis asset_id='1' limit='10':
+    uv run python main.py show-analysis --asset-id {{ asset_id }} --limit {{ limit }}
+
+# ---------------------------------------------------------------
+# 開発
+# ---------------------------------------------------------------
+
+run *args:
+    uv run python main.py {{ args }}
+
+lint:
+    uv run ruff check .
+    uv run ruff format --check .
+
+fmt:
+    uv run ruff format .
+    uv run ruff check --fix .
+
+typecheck:
+    uv run pyright src
+
+test *args:
+    uv run pytest {{ args }}
+
+tf-fmt:
+    terraform fmt -recursive "{{ tf_dir }}"
+
+tf-lint:
+    tflint --recursive --chdir "{{ tf_dir }}"
+
+# fmt → lint → tf-fmt → tf-lint をまとめて実行（pre-push 前の手動検証にも使える）
+check: fmt lint tf-fmt tf-lint

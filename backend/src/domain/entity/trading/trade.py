@@ -18,7 +18,9 @@ class TradeEntity(BaseModel):
     amount: Quantity = Field(description="この約定の数量。注文の filled_amount への積み上げ元。")
     fee: Fee | None = Field(description="この約定に対する手数料。複数約定の手数料合計でネットコストを正確に算出する。")
     fee_currency: Currency | None = Field(description="手数料の通貨。")
-    executed_at: datetime = Field(description="約定成立時刻。注文発行からの経過時間（レイテンシ）計測や時間帯分析に使う。")
+    executed_at: datetime = Field(
+        description="約定成立時刻。注文発行からの経過時間（レイテンシ）計測や時間帯分析に使う。"
+    )
 
     @classmethod
     def from_orm(cls, obj: object) -> TradeEntity:

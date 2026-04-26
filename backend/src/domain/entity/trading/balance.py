@@ -15,9 +15,13 @@ class BalanceEntity(BaseModel):
     account_id: int = Field(description="残高が属するアカウントのID。")
     currency: Currency = Field(description="残高の通貨（例: 'USDT', 'BTC'）。発注に必要な通貨との照合に使う。")
     total: Quantity = Field(description="総残高（free + used）。")
-    free: Quantity = Field(description="拘束されていない発注可能残高。新規発注前の充足確認（発注予定額 ≤ free）の主要チェック対象。")
+    free: Quantity = Field(
+        description="拘束されていない発注可能残高。新規発注前の充足確認（発注予定額 ≤ free）の主要チェック対象。"
+    )
     used: Quantity = Field(description="未約定注文などに拘束されている残高。過剰発注防止のために参照する。")
-    recorded_at: datetime = Field(description="残高取得時刻。スナップショットの鮮度判定に使い、古い情報での誤発注を防ぐ。")
+    recorded_at: datetime = Field(
+        description="残高取得時刻。スナップショットの鮮度判定に使い、古い情報での誤発注を防ぐ。"
+    )
 
     @classmethod
     def from_orm(cls, obj: object) -> BalanceEntity:

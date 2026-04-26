@@ -1,39 +1,39 @@
 import enum
 
 
-class MarketType(str, enum.Enum):
+class MarketType(enum.StrEnum):
     CRYPTO = "crypto"
     STOCK = "stock"
     FX = "fx"
 
 
-class AssetType(str, enum.Enum):
+class AssetType(enum.StrEnum):
     CRYPTO_SPOT = "crypto_spot"
     CRYPTO_FUTURE = "crypto_future"
     STOCK = "stock"
     FX = "fx"
 
 
-class AccountType(str, enum.Enum):
+class AccountType(enum.StrEnum):
     SPOT = "spot"
     FUTURE = "future"
     MARGIN = "margin"
     CASH = "cash"
 
 
-class OrderSide(str, enum.Enum):
+class OrderSide(enum.StrEnum):
     BUY = "buy"
     SELL = "sell"
 
 
-class OrderType(str, enum.Enum):
+class OrderType(enum.StrEnum):
     MARKET = "market"
     LIMIT = "limit"
     STOP = "stop"
     STOP_LIMIT = "stop_limit"
 
 
-class OrderStatus(str, enum.Enum):
+class OrderStatus(enum.StrEnum):
     OPEN = "open"
     CLOSED = "closed"
     CANCELED = "canceled"
@@ -41,13 +41,13 @@ class OrderStatus(str, enum.Enum):
     EXPIRED = "expired"
 
 
-class PositionSide(str, enum.Enum):
+class PositionSide(enum.StrEnum):
     LONG = "long"
     SHORT = "short"
     FLAT = "flat"
 
 
-class RunStatus(str, enum.Enum):
+class RunStatus(enum.StrEnum):
     RUNNING = "running"
     STOPPED = "stopped"
     ERROR = "error"

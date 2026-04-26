@@ -1,4 +1,4 @@
-from typing import Generic, Protocol, TypeVar
+from typing import Protocol, TypeVar
 
 from pydantic import BaseModel, Field
 
@@ -7,7 +7,7 @@ from src.domain.enums import LLMModel
 T = TypeVar("T", bound=BaseModel)
 
 
-class LLMOutput(BaseModel, Generic[T]):
+class LLMOutput[T: BaseModel](BaseModel):
     result: T = Field(description="LLMのレスポンスを指定したPydanticモデルで構造化した結果")
 
 

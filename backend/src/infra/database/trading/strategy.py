@@ -1,12 +1,14 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, Enum, ForeignKey, String, Text, func
+from sqlalchemy import BigInteger, ForeignKey, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.domain.enums.trading import RunStatus
+
 from ..base import Base
+from ..pg_enum import pg_enum
 
 if TYPE_CHECKING:
     from ..news.analysis import NewsAnalysis
@@ -34,7 +36,7 @@ class StrategyRun(Base):
     account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"), nullable=False)
     asset_id: Mapped[int] = mapped_column(ForeignKey("assets.id"), nullable=False)
     status: Mapped[RunStatus] = mapped_column(
-        Enum(RunStatus, name="run_status"),
+        pg_enum(RunStatus, "run_status"),
         nullable=False,
         default=RunStatus.RUNNING,
     )

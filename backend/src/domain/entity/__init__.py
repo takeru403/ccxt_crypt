@@ -1,9 +1,10 @@
-from .news import NewsAnalysisEntity, NewsArticleEntity, NewsSourceEntity, RawNewsItem, TradingSignal
+from .news import NewsAnalysisEntity, NormalizedNewsEntity, RawNewsEntity, RawNewsItem, TradingSignal
 from .trading import (
     AccountEntity,
     AssetEntity,
     BalanceEntity,
     ExchangeEntity,
+    LpplsStateEntity,
     OHLCVEntity,
     OrderEntity,
     PositionEntity,
@@ -23,9 +24,10 @@ __all__ = [
     "PositionEntity",
     "StrategyEntity",
     "StrategyRunEntity",
-    "NewsSourceEntity",
-    "NewsArticleEntity",
+    "LpplsStateEntity",
     "RawNewsItem",
+    "RawNewsEntity",
+    "NormalizedNewsEntity",
     "NewsAnalysisEntity",
     "TradingSignal",
 ]

@@ -1,11 +1,13 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Enum, ForeignKey, String, func
+from sqlalchemy import ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.domain.enums.trading import AccountType
+
 from ..base import Base
+from ..pg_enum import pg_enum
 
 if TYPE_CHECKING:
     from .balance import Balance
@@ -21,9 +23,7 @@ class Account(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     exchange_id: Mapped[int] = mapped_column(ForeignKey("exchanges.id"), nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
-    account_type: Mapped[AccountType] = mapped_column(
-        Enum(AccountType, name="account_type"), nullable=False
-    )
+    account_type: Mapped[AccountType] = mapped_column(pg_enum(AccountType, "account_type"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     exchange: Mapped["Exchange"] = relationship(back_populates="accounts")
