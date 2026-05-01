@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // .tool_response.filePath // empty' | { read -r f; [[ \"$f\" == *.py ]] && cd /Users/takeru/ghq/github.com/takeru403/ccxt_crypt/backend && uv run ruff check --fix \"$f\" && uv run ruff format \"$f\"; } 2>/dev/null || true",
+            "statusMessage": "ruff lint & format 実行中..."
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -33,7 +33,7 @@ default:
     @echo "show-analysis [asset_id] [limit]                   : ニュース分析結果を表示"
     @echo ""
     @echo "--- 開発 ---"
-    @echo "lint                                              : ruff check + format --check"
+    @echo "lint                                              : ruff check --fix + format（自動修正あり）"
     @echo "fmt                                               : ruff format + check --fix"
     @echo "typecheck                                         : pyright による型チェック"
     @echo "test                                              : pytest を実行"
@@ -120,8 +120,8 @@ run *args:
     uv run python main.py {{ args }}
 
 lint:
-    uv run ruff check .
-    uv run ruff format --check .
+    uv run ruff check --fix .
+    uv run ruff format .
 
 fmt:
     uv run ruff format .

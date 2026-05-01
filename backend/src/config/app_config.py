@@ -42,11 +42,24 @@ class MaxunConfig(BaseSettings):
     model_config = {"env_prefix": "MAXUN_", "env_file": ".env", "extra": "ignore"}
 
 
+class OpenAIConfig(BaseSettings):
+    """OpenAI API の設定。
+
+    OPENAI_API_KEY が空の場合は LLMClient の初期化時にエラーになる。
+    """
+
+    api_key: str = ""
+    timeout_seconds: float = 60.0
+
+    model_config = {"env_prefix": "OPENAI_", "env_file": ".env", "extra": "ignore"}
+
+
 class AppConfig(BaseSettings):
     db: DatabaseConfig = DatabaseConfig()
     exchange: ExchangeConfig = ExchangeConfig()
     maxun: MaxunConfig = MaxunConfig()
     slack: SlackConfig = SlackConfig()
+    openai: OpenAIConfig = OpenAIConfig()
 
 
 app_config = AppConfig()

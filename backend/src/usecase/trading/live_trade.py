@@ -19,9 +19,9 @@ Ctrl+C（KeyboardInterrupt）で graceful stop する。
         symbol="BTC/USDT",
         quote_currency="USDT",
         strategy_name="ensemble",
-        timeframe="1h",
-        window=200,
-        interval_sec=3600,
+        timeframe="1d",
+        window=252,
+        interval_sec=86400,
         risk=RiskConfig(
             max_position_pct=0.1,
             stop_loss_pct=0.02,
@@ -84,9 +84,9 @@ class LiveTradeConfig:
     symbol: str  # 例: "BTC/USDT"
     quote_currency: str  # 残高参照用の通貨 (例: "USDT")
     strategy_name: str  # StrategyRegistry に登録された名前
-    timeframe: str  # 例: "1h"
-    window: int = 200  # 戦略に渡すローリングウィンドウ足数
-    interval_sec: float = 3600.0  # ループ間隔(秒)。1h足なら 3600 が目安
+    timeframe: str  # 例: "1d"
+    window: int = 252  # 戦略に渡すローリングウィンドウ足数
+    interval_sec: float = 86400.0  # ループ間隔(秒)。1d足なら 86400 が目安
     risk: RiskConfig = field(default_factory=RiskConfig)
     strategy_params: dict = field(default_factory=dict)  # 戦略固有パラメータ
 
