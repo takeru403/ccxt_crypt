@@ -15,6 +15,8 @@ from src.domain.entity.trading import (
     OrderEntity,
     PositionEntity,
 )
+from src.domain.entity.trading.sector_definition import SectorDefinitionEntity
+from src.domain.value_objects import Currency, Fee, Pnl, Price, Quantity
 from src.domain.enums.trading import (
     AccountType,
     AssetType,
@@ -33,6 +35,7 @@ from .lppls_state import LpplsState
 from .ohlcv import OHLCV
 from .order import Order
 from .position import Position
+from .sector_definition import SectorDefinition
 
 
 class ExchangeRepositoryImpl:
@@ -248,10 +251,10 @@ class OrderRepositoryImpl:
         self,
         exchange_order_id: str,
         status: OrderStatus,
-        filled_amount: Decimal | None = None,
-        avg_fill_price: Decimal | None = None,
-        fee: Decimal | None = None,
-        fee_currency: str | None = None,
+        filled_amount: Quantity | None = None,
+        avg_fill_price: Price | None = None,
+        fee: Fee | None = None,
+        fee_currency: Currency | None = None,
         closed_at: datetime | None = None,
     ) -> OrderEntity:
         stmt = select(Order).where(Order.exchange_order_id == exchange_order_id)
@@ -260,13 +263,13 @@ class OrderRepositoryImpl:
 
         obj.status = status
         if filled_amount is not None:
-            obj.filled_amount = float(filled_amount)
+            obj.filled_amount = float(filled_amount.value)
         if avg_fill_price is not None:
-            obj.avg_fill_price = float(avg_fill_price)
+            obj.avg_fill_price = float(avg_fill_price.value)
         if fee is not None:
-            obj.fee = float(fee)
+            obj.fee = float(fee.value)
         if fee_currency is not None:
-            obj.fee_currency = fee_currency
+            obj.fee_currency = fee_currency.value
         if closed_at is not None:
             obj.closed_at = closed_at
 
@@ -294,18 +297,18 @@ class BalanceRepositoryImpl:
     async def save(
         self,
         account_id: int,
-        currency: str,
-        total: Decimal,
-        free: Decimal,
-        used: Decimal,
+        currency: Currency,
+        total: Quantity,
+        free: Quantity,
+        used: Quantity,
         recorded_at: datetime | None = None,
     ) -> BalanceEntity:
         obj = Balance(
             account_id=account_id,
-            currency=currency,
-            total=float(total),
-            free=float(free),
-            used=float(used),
+            currency=currency.value,
+            total=float(total.value),
+            free=float(free.value),
+            used=float(used.value),
             recorded_at=recorded_at or datetime.now(tz=UTC),
         )
         self._session.add(obj)
@@ -344,9 +347,9 @@ class PositionRepositoryImpl:
         account_id: int,
         asset_id: int,
         side: PositionSide,
-        amount: Decimal,
-        avg_entry_price: Decimal | None = None,
-        unrealized_pnl: Decimal | None = None,
+        amount: Quantity,
+        avg_entry_price: Price | None = None,
+        unrealized_pnl: Pnl | None = None,
     ) -> PositionEntity:
         stmt = select(Position).where(
             Position.account_id == account_id,
@@ -355,21 +358,25 @@ class PositionRepositoryImpl:
         result = await self._session.execute(stmt)
         obj = result.scalar_one_or_none()
 
+        amt = float(amount.value)
+        entry_price = float(avg_entry_price.value) if avg_entry_price is not None else None
+        pnl = float(unrealized_pnl.value) if unrealized_pnl is not None else None
+
         if obj is None:
             obj = Position(
                 account_id=account_id,
                 asset_id=asset_id,
                 side=side,
-                amount=float(amount),
-                avg_entry_price=float(avg_entry_price) if avg_entry_price is not None else None,
-                unrealized_pnl=float(unrealized_pnl) if unrealized_pnl is not None else None,
+                amount=amt,
+                avg_entry_price=entry_price,
+                unrealized_pnl=pnl,
             )
             self._session.add(obj)
         else:
             obj.side = side
-            obj.amount = float(amount)
-            obj.avg_entry_price = float(avg_entry_price) if avg_entry_price is not None else None
-            obj.unrealized_pnl = float(unrealized_pnl) if unrealized_pnl is not None else None
+            obj.amount = amt
+            obj.avg_entry_price = entry_price
+            obj.unrealized_pnl = pnl
 
         await self._session.flush()
         return PositionEntity.from_orm(obj)
@@ -419,3 +426,23 @@ class LpplsStateRepositoryImpl:
         )
         result = await self._session.execute(stmt)
         return [LpplsStateEntity.from_orm(row) for row in result.scalars().all()]
+
+
+class SectorRepositoryImpl:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def find_by_id(self, sector_id: int) -> SectorDefinitionEntity | None:
+        stmt = select(SectorDefinition).where(SectorDefinition.id == sector_id)
+        result = await self._session.execute(stmt)
+        obj = result.scalar_one_or_none()
+        if obj is None:
+            return None
+        return SectorDefinitionEntity(
+            id=obj.id,
+            classification=obj.classification,
+            sector_code=obj.sector_code,
+            sector_name_ja=obj.sector_name_ja,
+            sector_name_en=obj.sector_name_en,
+            is_cyclical=obj.is_cyclical,
+        )

@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from src.domain.entity.trading import BalanceEntity
 from src.domain.ports.trading import BalanceRepository
+from src.domain.value_objects import Currency, Quantity
 from src.infra.crypt.ccxt_client import CcxtClient
 
 
@@ -37,13 +38,13 @@ class SyncBalanceUseCase:
         raw_balances = await self._ccxt.fetch_balance()
 
         saved: list[BalanceEntity] = []
-        for currency, amounts in raw_balances.items():
+        for currency_str, amounts in raw_balances.items():
             entity = await self._balance_repo.save(
                 account_id=account_id,
-                currency=currency,
-                total=Decimal(str(amounts["total"])),
-                free=Decimal(str(amounts["free"])),
-                used=Decimal(str(amounts["used"])),
+                currency=Currency(value=currency_str),
+                total=Quantity(value=Decimal(str(amounts["total"]))),
+                free=Quantity(value=Decimal(str(amounts["free"]))),
+                used=Quantity(value=Decimal(str(amounts["used"]))),
             )
             saved.append(entity)
 

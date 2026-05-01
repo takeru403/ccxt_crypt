@@ -3,10 +3,12 @@ from .news import (
     ContentType,
     EventType,
     FetchMethod,
+    ImpactDirection,
     ImportanceLevel,
     MarketScope,
     NewsDirection,
     NewsNovelty,
+    SourceCategory,
 )
 from .strategy import SignalDirection, StrategyType
 from .trading import (
@@ -40,6 +42,8 @@ __all__ = [
     "NewsDirection",
     "NewsNovelty",
     "EventType",
+    "SourceCategory",
+    "ImpactDirection",
     "StrategyType",
     "SignalDirection",
 ]

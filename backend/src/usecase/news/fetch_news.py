@@ -1,14 +1,14 @@
 """ニュース取得 UseCase。
 
 NewsFetcher でニュースを取得し、RawNews → NormalizedNews の順に保存する。
-重複は external_id（Layer1）と content_hash（Layer2）でそれぞれ排除する。
+重複判定は NewsDeduplicationService に委譲する。
 """
 
 from datetime import UTC, datetime
 
-from src.domain.news_hash import canonical_url, content_hash
 from src.domain.ports.news import NewsFetcher, NormalizedNewsRepository, RawNewsRepository
 from src.domain.ports.trading import AssetRepository
+from src.domain.services.news_deduplication import NewsDeduplicationService
 
 
 class FetchNewsUseCase:
@@ -33,6 +33,7 @@ class FetchNewsUseCase:
         self._raw_repo = raw_repo
         self._norm_repo = norm_repo
         self._asset_repo = asset_repo
+        self._dedup = NewsDeduplicationService(raw_repo, norm_repo)
 
     async def run(
         self,
@@ -55,16 +56,14 @@ class FetchNewsUseCase:
 
         for item in items:
             # --- Layer1: 重複チェック ---
-            if item.external_id and await self._raw_repo.exists(item.source_name, item.external_id):
+            if await self._dedup.is_raw_duplicate(item):
                 continue
 
             raw_entity = await self._raw_repo.save(item)
             raw_saved += 1
 
             # --- Layer2: ハッシュ重複チェック ---
-            c_url = canonical_url(str(item.url.value))
-            c_hash = content_hash(item.title, c_url)
-            if await self._norm_repo.exists_by_hash(c_hash):
+            if await self._dedup.is_normalized_duplicate(item):
                 continue
 
             # 関連アセット解決

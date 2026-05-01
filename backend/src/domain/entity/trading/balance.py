@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.domain.exceptions import InsufficientBalanceError
 from src.domain.value_objects import Currency, Quantity
 
 
@@ -22,6 +23,19 @@ class BalanceEntity(BaseModel):
     recorded_at: datetime = Field(
         description="残高取得時刻。スナップショットの鮮度判定に使い、古い情報での誤発注を防ぐ。"
     )
+
+    def has_sufficient_free_balance(self, amount: Decimal) -> bool:
+        """発注可能残高が amount 以上あるかを返す。"""
+        return self.free.value >= amount
+
+    def assert_sufficient_free_balance(self, amount: Decimal) -> None:
+        """発注可能残高が不足している場合に InsufficientBalanceError を送出する。"""
+        if not self.has_sufficient_free_balance(amount):
+            raise InsufficientBalanceError(
+                required=amount,
+                available=self.free.value,
+                currency=self.currency.value,
+            )
 
     @classmethod
     def from_orm(cls, obj: object) -> BalanceEntity:

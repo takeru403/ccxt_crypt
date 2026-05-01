@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, Index, String, func
+from sqlalchemy import BigInteger, ForeignKey, Index, Integer, String, func
 from sqlalchemy.dialects.postgresql import JSONB, TIMESTAMP
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -12,6 +12,7 @@ from ..pg_enum import pg_enum
 
 if TYPE_CHECKING:
     from .normalized_news import NormalizedNews
+    from .source import NewsSource
 
 
 class RawNews(Base):
@@ -32,5 +33,7 @@ class RawNews(Base):
     external_id: Mapped[str | None] = mapped_column(String(255))
     raw_payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
     ingested_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False, server_default=func.now())
+    source_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("news_sources.id"))
 
     normalized: Mapped["NormalizedNews | None"] = relationship(back_populates="raw")
+    source: Mapped["NewsSource | None"] = relationship(back_populates="raw_news")

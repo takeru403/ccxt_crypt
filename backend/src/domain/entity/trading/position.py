@@ -12,6 +12,7 @@ from src.domain.value_objects import Pnl, Price, Quantity
 class PositionEntity(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
+
     id: int = Field(description="ポジションの内部ID。")
     account_id: int = Field(description="このポジションを保有するアカウントのID。")
     asset_id: int = Field(description="ポジションの対象アセットのID。")
@@ -26,6 +27,26 @@ class PositionEntity(BaseModel):
     updated_at: datetime = Field(
         description="ポジション情報の最終更新時刻。古い情報に基づく誤判断を防ぐ鮮度チェックに使う。"
     )
+
+    def is_flat(self) -> bool:
+        """ノーポジション（FLAT）状態かを返す。"""
+        return self.side == PositionSide.FLAT
+
+    def notional_value(self, current_price: Decimal) -> Decimal:
+        """現在価格に基づくポジションのノーショナル価値（数量 × 現在価格）を返す。"""
+        return self.amount.value * current_price
+
+    def unrealized_pnl_ratio(self) -> Decimal | None:
+        """含み損益率（unrealized_pnl / entry_notional）を返す。
+
+        avg_entry_price または unrealized_pnl が None の場合は None を返す。
+        """
+        if self.avg_entry_price is None or self.unrealized_pnl is None:
+            return None
+        entry_notional = self.amount.value * self.avg_entry_price.value
+        if entry_notional == Decimal("0"):
+            return None
+        return self.unrealized_pnl.value / entry_notional
 
     @classmethod
     def from_orm(cls, obj: object) -> PositionEntity:

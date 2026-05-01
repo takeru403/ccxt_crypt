@@ -15,6 +15,7 @@ params キー:
 import numpy as np
 
 from src.domain.enums.strategy import SignalDirection, StrategyType
+from src.domain.exceptions import InsufficientOHLCVDataError, InvalidStrategyParameterError
 from src.domain.services.lead_lag import LeadLagService
 from src.domain.value_objects.lead_lag_config import LeadLagConfig
 from src.domain.value_objects.signal_result import AssetSignal, SignalResult
@@ -35,15 +36,21 @@ class LeadLagStrategy:
         us_ids: list[int] = context.params.get("us_asset_ids", [])
         jp_ids: list[int] = context.params.get("jp_asset_ids", [])
         if not us_ids or not jp_ids:
-            raise ValueError("params に 'us_asset_ids' と 'jp_asset_ids' が必要です。")
+            raise InvalidStrategyParameterError(
+                "us_asset_ids/jp_asset_ids",
+                "params に 'us_asset_ids' と 'jp_asset_ids' が必要です",
+            )
 
         window: int = context.params.get("window_days", LeadLagConfig().window_days)
         for aid in us_ids + jp_ids:
             candles = context.ohlcv_by_asset.get(aid, [])
             # window + 1: ウィンドウ分の履歴 + 当日 1 本
-            if len(candles) < window + 1:
-                raise ValueError(
-                    f"asset_id={aid} の OHLCV が不足しています (必要: {window + 1} 本 / 実際: {len(candles)} 本)。"
+            required = window + 1
+            if len(candles) < required:
+                raise InsufficientOHLCVDataError(
+                    asset_id=aid,
+                    required=required,
+                    actual=len(candles),
                 )
 
     def compute(self, context: StrategyContext) -> SignalResult:

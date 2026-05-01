@@ -16,6 +16,7 @@ import math
 import numpy as np
 
 from src.domain.enums.strategy import SignalDirection, StrategyType
+from src.domain.exceptions import InsufficientOHLCVDataError, InvalidStrategyParameterError
 from src.domain.services.lppls import LpplsService
 from src.domain.value_objects.signal_result import AssetSignal, SignalResult
 from src.domain.value_objects.strategy_context import StrategyContext
@@ -38,13 +39,15 @@ class LpplsStrategy:
     def validate(self, context: StrategyContext) -> None:
         asset_ids: list[int] = context.params.get("asset_ids", [])
         if not asset_ids:
-            raise ValueError("params に 'asset_ids' が必要です。")
+            raise InvalidStrategyParameterError("asset_ids", "params に 'asset_ids' が必要です")
         window: int = context.params.get("window_days", _DEFAULT_WINDOW)
         for aid in asset_ids:
             candles = context.ohlcv_by_asset.get(aid, [])
             if len(candles) < window:
-                raise ValueError(
-                    f"asset_id={aid} の OHLCV が不足しています (必要: {window} 本 / 実際: {len(candles)} 本)。"
+                raise InsufficientOHLCVDataError(
+                    asset_id=aid,
+                    required=window,
+                    actual=len(candles),
                 )
 
     def compute(self, context: StrategyContext) -> SignalResult:

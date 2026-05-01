@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import Decimal, ROUND_DOWN
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.domain.enums.trading import AssetType
+from src.domain.exceptions import AssetNormalizationError
 from src.domain.value_objects import Currency, Price, Symbol
 
 
@@ -30,6 +31,33 @@ class AssetEntity(BaseModel):
     sector_id: int | None = Field(default=None, description="所属セクターのID。sector_definitions テーブルへの参照。")
     country_code: str | None = Field(default=None, description="上場国コード (JP, US など)。")
     currency_code: str | None = Field(default=None, description="取引通貨コード (JPY, USD など)。")
+
+    def normalize_amount(self, amount: Decimal) -> Decimal:
+        """lot_size に基づいて発注数量を切り捨て正規化する。
+
+        lot_size が未設定の場合はそのまま返す。
+        amount が lot_size 未満の場合は AssetNormalizationError を送出する。
+        """
+        if self.lot_size is None or self.lot_size.value == Decimal("0"):
+            return amount
+        lot = self.lot_size.value
+        normalized = (amount // lot) * lot
+        if normalized <= Decimal("0"):
+            raise AssetNormalizationError(
+                symbol=self.symbol.value,
+                reason=f"正規化後の数量が 0 以下になります (amount={amount}, lot_size={lot})",
+            )
+        return normalized
+
+    def round_price(self, price: Decimal) -> Decimal:
+        """tick_size に基づいて価格を丸める。
+
+        tick_size が未設定の場合はそのまま返す。
+        """
+        if self.tick_size is None or self.tick_size.value == Decimal("0"):
+            return price
+        tick = self.tick_size.value
+        return (price / tick).quantize(Decimal("1"), rounding=ROUND_DOWN) * tick
 
     @classmethod
     def from_orm(cls, obj: object) -> AssetEntity:

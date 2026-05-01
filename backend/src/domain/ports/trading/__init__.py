@@ -7,6 +7,7 @@ from .repository import (
     OHLCVRepository,
     OrderRepository,
     PositionRepository,
+    SectorRepository,
 )
 
 __all__ = [
@@ -18,4 +19,5 @@ __all__ = [
     "BalanceRepository",
     "PositionRepository",
     "LpplsStateRepository",
+    "SectorRepository",
 ]

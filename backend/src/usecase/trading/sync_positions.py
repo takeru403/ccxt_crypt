@@ -1,13 +1,16 @@
 """ポジション同期 UseCase。
 
 取引所から保有ポジション一覧を取得し DB に UPSERT する（先物向け）。
+ccxt レスポンスのパースは ExchangePositionParser に委譲する。
 """
 
 from decimal import Decimal
 
 from src.domain.entity.trading import PositionEntity
 from src.domain.ports.trading import AssetRepository, PositionRepository
+from src.domain.value_objects import Pnl, Price, Quantity
 from src.infra.crypt.ccxt_client import CcxtClient
+from src.infra.crypt.exchange_position_parser import ExchangePositionParser
 
 
 class SyncPositionsUseCase:
@@ -38,31 +41,21 @@ class SyncPositionsUseCase:
             UPSERT した PositionEntity のリスト。
         """
         raw_positions = await self._ccxt.fetch_positions()
+        parsed_positions = ExchangePositionParser.parse_all(raw_positions)
 
         saved: list[PositionEntity] = []
-        for pos in raw_positions:
-            symbol: str = pos.get("symbol") or ""
-            if not symbol:
-                continue
-
-            asset = await self._asset_repo.find_by_symbol(exchange_id, symbol)
+        for pos in parsed_positions:
+            asset = await self._asset_repo.find_by_symbol(exchange_id, pos.symbol)
             if asset is None:
                 continue
-
-            side = self._ccxt.parse_position_side(pos.get("side") or "")
-            amount = Decimal(str(pos.get("contracts") or 0))
-            entry_price_raw = pos.get("entryPrice")
-            pnl_raw = pos.get("unrealizedPnl")
-            avg_entry_price = Decimal(str(entry_price_raw)) if entry_price_raw else None
-            unrealized_pnl = Decimal(str(pnl_raw)) if pnl_raw else None
 
             entity = await self._position_repo.upsert(
                 account_id=account_id,
                 asset_id=asset.id,
-                side=side,
-                amount=amount,
-                avg_entry_price=avg_entry_price,
-                unrealized_pnl=unrealized_pnl,
+                side=pos.side,
+                amount=Quantity(value=pos.amount),
+                avg_entry_price=Price(value=pos.avg_entry_price) if pos.avg_entry_price is not None else None,
+                unrealized_pnl=Pnl(value=pos.unrealized_pnl) if pos.unrealized_pnl is not None else None,
             )
             saved.append(entity)
 

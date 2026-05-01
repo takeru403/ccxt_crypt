@@ -13,6 +13,7 @@ from ..pg_enum import pg_enum
 if TYPE_CHECKING:
     from ..trading.strategy import StrategyRun
     from .normalized_news import NormalizedNews
+    from .price_impact import NewsPriceImpact
 
 
 class NewsAnalysis(Base):
@@ -39,3 +40,4 @@ class NewsAnalysis(Base):
 
     news: Mapped["NormalizedNews"] = relationship(back_populates="analyses")
     strategy_run: Mapped["StrategyRun | None"] = relationship(back_populates="news_analyses")
+    price_impact: Mapped["NewsPriceImpact | None"] = relationship(back_populates="news_analysis")

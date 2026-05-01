@@ -13,6 +13,7 @@ from src.domain.entity.trading import (
     PositionEntity,
 )
 from src.domain.entity.trading.lead_lag_signal import LeadLagSignalEntity
+from src.domain.entity.trading.sector_definition import SectorDefinitionEntity
 from src.domain.enums.trading import (
     AccountType,
     AssetType,
@@ -22,6 +23,7 @@ from src.domain.enums.trading import (
     OrderType,
     PositionSide,
 )
+from src.domain.value_objects import Currency, Fee, Pnl, Price, Quantity
 
 
 class ExchangeRepository(Protocol):
@@ -123,10 +125,10 @@ class OrderRepository(Protocol):
         self,
         exchange_order_id: str,
         status: OrderStatus,
-        filled_amount: Decimal | None = None,
-        avg_fill_price: Decimal | None = None,
-        fee: Decimal | None = None,
-        fee_currency: str | None = None,
+        filled_amount: Quantity | None = None,
+        avg_fill_price: Price | None = None,
+        fee: Fee | None = None,
+        fee_currency: Currency | None = None,
         closed_at: datetime | None = None,
     ) -> OrderEntity:
         """取引所からのコールバックを受けて注文状態を更新する。"""
@@ -147,10 +149,10 @@ class BalanceRepository(Protocol):
     async def save(
         self,
         account_id: int,
-        currency: str,
-        total: Decimal,
-        free: Decimal,
-        used: Decimal,
+        currency: Currency,
+        total: Quantity,
+        free: Quantity,
+        used: Quantity,
         recorded_at: datetime | None = None,
     ) -> BalanceEntity:
         """残高スナップショットを保存して BalanceEntity を返す。"""
@@ -169,9 +171,9 @@ class PositionRepository(Protocol):
         account_id: int,
         asset_id: int,
         side: PositionSide,
-        amount: Decimal,
-        avg_entry_price: Decimal | None = None,
-        unrealized_pnl: Decimal | None = None,
+        amount: Quantity,
+        avg_entry_price: Price | None = None,
+        unrealized_pnl: Pnl | None = None,
     ) -> PositionEntity:
         """ポジションを UPSERT する。(account_id, asset_id) がキー。"""
         ...
@@ -198,6 +200,14 @@ class LpplsStateRepository(Protocol):
         limit: int = 10,
     ) -> list[LpplsStateEntity]:
         """指定アセット・時間軸の最新 LPPLS 結果を computed_at 降順で返す。"""
+        ...
+
+
+class SectorRepository(Protocol):
+    """セクター定義マスタの参照を担う Port。"""
+
+    async def find_by_id(self, sector_id: int) -> SectorDefinitionEntity | None:
+        """ID でセクター定義を取得する。存在しない場合は None を返す。"""
         ...
 
 

@@ -6,6 +6,7 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.domain.enums.trading import OrderSide, OrderStatus, OrderType
+from src.domain.exceptions import OrderNotExecutableError
 from src.domain.value_objects import Currency, Fee, Price, Quantity
 
 
@@ -37,6 +38,28 @@ class OrderEntity(BaseModel):
     placed_at: datetime = Field(description="注文発行時刻。")
     updated_at: datetime = Field(description="注文状態の最終更新時刻。")
     closed_at: datetime | None = Field(description="約定・キャンセルが確定した時刻。約定までのレイテンシ計測に使う。")
+
+    def is_open(self) -> bool:
+        """注文がオープン（未約定）状態かを返す。"""
+        return self.status == OrderStatus.OPEN
+
+    def is_filled(self) -> bool:
+        """注文が完全約定済みかを返す。"""
+        return self.status == OrderStatus.CLOSED
+
+    def is_cancelable(self) -> bool:
+        """注文がキャンセル可能な状態かを返す。"""
+        return self.status == OrderStatus.OPEN
+
+    def remaining_amount(self) -> Quantity:
+        """未約定の残数量を返す。"""
+        remaining = max(self.amount.value - self.filled_amount.value, Decimal("0"))
+        return Quantity(value=remaining)
+
+    def assert_cancelable(self) -> None:
+        """キャンセル不可の場合に OrderNotExecutableError を送出する。"""
+        if not self.is_cancelable():
+            raise OrderNotExecutableError(order_id=self.id, status=self.status.value)
 
     @classmethod
     def from_orm(cls, obj: object) -> OrderEntity:

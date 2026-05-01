@@ -15,6 +15,7 @@ from .repositories import (
     OHLCVRepositoryImpl,
     OrderRepositoryImpl,
     PositionRepositoryImpl,
+    SectorRepositoryImpl,
 )
 from .sector_definition import SectorDefinition
 from .strategy import Strategy, StrategyRun
@@ -41,4 +42,5 @@ __all__ = [
     "BalanceRepositoryImpl",
     "PositionRepositoryImpl",
     "LpplsStateRepositoryImpl",
+    "SectorRepositoryImpl",
 ]

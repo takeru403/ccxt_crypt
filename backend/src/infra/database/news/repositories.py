@@ -1,23 +1,30 @@
 from datetime import UTC, datetime
+from decimal import Decimal
 from urllib.parse import urlparse
 
-from sqlalchemy import exists, select
+from sqlalchemy import exists, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.entity.news import (
     NewsAnalysisEntity,
+    NewsPriceImpactEntity,
+    NewsSourceEntity,
     NormalizedNewsEntity,
     RawNewsEntity,
     RawNewsItem,
+    ScraperConfigEntity,
     TradingSignal,
 )
 from src.domain.enums.llm_model import LLMModel
+from src.domain.enums.news import FetchMethod, ImpactDirection, SourceCategory
 from src.domain.news_hash import canonical_url as _canonical_url
 from src.domain.news_hash import content_hash as _content_hash
 
 from .analysis import NewsAnalysis
 from .normalized_news import NormalizedNews, normalized_news_assets
+from .price_impact import NewsPriceImpact
 from .raw_news import RawNews
+from .source import NewsSource, ScraperConfig
 
 
 class RawNewsRepositoryImpl:
@@ -188,3 +195,148 @@ class NewsAnalysisRepositoryImpl:
         )
         result = await self._session.execute(stmt)
         return [NewsAnalysisEntity.from_orm(row) for row in result.scalars().all()]
+
+
+class NewsSourceRepositoryImpl:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def find_all(self) -> list[NewsSourceEntity]:
+        stmt = select(NewsSource).order_by(NewsSource.name)
+        result = await self._session.execute(stmt)
+        return [NewsSourceEntity.from_orm(row) for row in result.scalars().all()]
+
+    async def find_by_name(self, name: str) -> NewsSourceEntity | None:
+        stmt = select(NewsSource).where(NewsSource.name == name)
+        result = await self._session.execute(stmt)
+        obj = result.scalar_one_or_none()
+        return NewsSourceEntity.from_orm(obj) if obj else None
+
+    async def save(
+        self,
+        name: str,
+        base_url: str,
+        category: SourceCategory,
+        credibility: float,
+    ) -> NewsSourceEntity:
+        obj = NewsSource(name=name, base_url=base_url, category=category, credibility=credibility)
+        self._session.add(obj)
+        await self._session.flush()
+        return NewsSourceEntity.from_orm(obj)
+
+    async def update_avg_latency(self, source_id: int, avg_latency_sec: int) -> None:
+        stmt = (
+            update(NewsSource)
+            .where(NewsSource.id == source_id)
+            .values(avg_impact_latency_sec=avg_latency_sec)
+        )
+        await self._session.execute(stmt)
+
+
+class ScraperConfigRepositoryImpl:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def find_all_active(self) -> list[ScraperConfigEntity]:
+        stmt = select(ScraperConfig).where(ScraperConfig.is_active.is_(True)).order_by(ScraperConfig.id)
+        result = await self._session.execute(stmt)
+        return [ScraperConfigEntity.from_orm(row) for row in result.scalars().all()]
+
+    async def find_by_source_name(self, source_name: str) -> ScraperConfigEntity | None:
+        stmt = select(ScraperConfig).where(ScraperConfig.source_name == source_name)
+        result = await self._session.execute(stmt)
+        obj = result.scalar_one_or_none()
+        return ScraperConfigEntity.from_orm(obj) if obj else None
+
+    async def save(
+        self,
+        source_id: int,
+        source_name: str,
+        target_url: str,
+        schedule: dict,
+        field_mapping: dict,
+        fetch_method: FetchMethod = FetchMethod.MAXUN,
+    ) -> ScraperConfigEntity:
+        obj = ScraperConfig(
+            source_id=source_id,
+            source_name=source_name,
+            fetch_method=str(fetch_method),
+            target_url=target_url,
+            schedule=schedule,
+            field_mapping=field_mapping,
+        )
+        self._session.add(obj)
+        await self._session.flush()
+        return ScraperConfigEntity.from_orm(obj)
+
+    async def update_robot_id(self, config_id: int, robot_id: str) -> None:
+        stmt = update(ScraperConfig).where(ScraperConfig.id == config_id).values(robot_id=robot_id)
+        await self._session.execute(stmt)
+
+    async def update_last_run_at(self, config_id: int, ran_at: datetime) -> None:
+        stmt = update(ScraperConfig).where(ScraperConfig.id == config_id).values(last_run_at=ran_at)
+        await self._session.execute(stmt)
+
+
+class NewsPriceImpactRepositoryImpl:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def save(
+        self,
+        news_analysis_id: int,
+        asset_id: int,
+        price_at_news: Decimal,
+    ) -> NewsPriceImpactEntity:
+        obj = NewsPriceImpact(
+            news_analysis_id=news_analysis_id,
+            asset_id=asset_id,
+            price_at_news=price_at_news,
+        )
+        self._session.add(obj)
+        await self._session.flush()
+        return NewsPriceImpactEntity.from_orm(obj)
+
+    async def update_prices(
+        self,
+        impact_id: int,
+        price_1h_after: Decimal | None,
+        price_4h_after: Decimal | None,
+        price_24h_after: Decimal | None,
+        actual_direction: ImpactDirection | None,
+        prediction_correct: bool | None,
+    ) -> NewsPriceImpactEntity:
+        stmt = (
+            update(NewsPriceImpact)
+            .where(NewsPriceImpact.id == impact_id)
+            .values(
+                price_1h_after=price_1h_after,
+                price_4h_after=price_4h_after,
+                price_24h_after=price_24h_after,
+                actual_direction=actual_direction,
+                prediction_correct=prediction_correct,
+            )
+            .returning(NewsPriceImpact)
+        )
+        result = await self._session.execute(stmt)
+        obj = result.scalar_one()
+        return NewsPriceImpactEntity.from_orm(obj)
+
+    async def find_pending(self, asset_id: int, limit: int = 100) -> list[NewsPriceImpactEntity]:
+        stmt = (
+            select(NewsPriceImpact)
+            .where(
+                NewsPriceImpact.asset_id == asset_id,
+                NewsPriceImpact.price_24h_after.is_(None),
+            )
+            .order_by(NewsPriceImpact.measured_at.asc())
+            .limit(limit)
+        )
+        result = await self._session.execute(stmt)
+        return [NewsPriceImpactEntity.from_orm(row) for row in result.scalars().all()]
+
+    async def find_by_analysis_id(self, news_analysis_id: int) -> NewsPriceImpactEntity | None:
+        stmt = select(NewsPriceImpact).where(NewsPriceImpact.news_analysis_id == news_analysis_id)
+        result = await self._session.execute(stmt)
+        obj = result.scalar_one_or_none()
+        return NewsPriceImpactEntity.from_orm(obj) if obj else None

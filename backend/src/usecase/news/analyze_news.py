@@ -1,6 +1,7 @@
 """ニュース分析 UseCase。
 
 LLM 未分析の NormalizedNews を見つけ、LLMClient で TradingSignal を生成して保存する。
+プロンプトの構築は NewsAnalysisPromptService に委譲する。
 """
 
 from datetime import UTC, datetime, timedelta
@@ -9,26 +10,8 @@ from src.domain.entity.news import NewsAnalysisEntity, TradingSignal
 from src.domain.enums.llm_model import ClaudeModel, LLMModel
 from src.domain.ports.llm.client import LLMClient
 from src.domain.ports.news import NewsAnalysisRepository, NormalizedNewsRepository
-
-_SYSTEM_PROMPT = """\
-You are a crypto market analyst. Given a news article, output a structured analysis.
-
-Evaluate:
-- direction: price direction (bullish / bearish / neutral)
-- confidence: certainty score 0.0–1.0
-- novelty: how new is this information (low=rehash, normal=known trend, high=first report)
-- market_scope: impact range (single_asset / exchange_specific / macro / regulation)
-- event_type: classify the event (regulation / hack_exploit / etf_approval / partnership /
-              upgrade_fork / market_general / none)
-- reasoning: brief explanation of your judgment (1–3 sentences, English)
-
-Be concise and precise. Do not speculate beyond the article content.
-"""
-
-
-def _build_user_prompt(title: str, summary: str | None, source: str) -> str:
-    body = summary or "(no summary provided)"
-    return f"Source: {source}\nTitle: {title}\n\nSummary:\n{body}"
+from src.domain.ports.notification.client import NotificationClient, NotificationLevel
+from src.domain.services.news_analysis_prompt import NewsAnalysisPromptService
 
 
 class AnalyzeNewsUseCase:
@@ -37,17 +20,22 @@ class AnalyzeNewsUseCase:
     一度に処理する件数を limit で制限することで、長時間実行を防ぐ。
     """
 
+    # confidence がこの閾値以上の場合に Slack 通知する（bullish / bearish のみ）
+    HIGH_CONFIDENCE_THRESHOLD = 0.7
+
     def __init__(
         self,
         llm_client: LLMClient,
         norm_repo: NormalizedNewsRepository,
         analysis_repo: NewsAnalysisRepository,
         model: LLMModel = ClaudeModel.SONNET_4_6,
+        notifier: NotificationClient | None = None,
     ) -> None:
         self._llm = llm_client
         self._norm_repo = norm_repo
         self._analysis_repo = analysis_repo
         self._model = model
+        self._notifier = notifier
 
     async def run(
         self,
@@ -72,13 +60,13 @@ class AnalyzeNewsUseCase:
 
         results: list[NewsAnalysisEntity] = []
         for news in unanalyzed[:limit]:
-            user_prompt = _build_user_prompt(
+            user_prompt = NewsAnalysisPromptService.build_user_prompt(
                 title=news.title,
                 summary=news.summary,
                 source=news.source_name,
             )
             output = self._llm.completion(
-                system_prompt=_SYSTEM_PROMPT,
+                system_prompt=NewsAnalysisPromptService.SYSTEM_PROMPT,
                 user_prompt=user_prompt,
                 response_format=TradingSignal,
                 model=self._model,
@@ -90,5 +78,25 @@ class AnalyzeNewsUseCase:
                 strategy_run_id=strategy_run_id,
             )
             results.append(entity)
+
+            # 高信頼度のシグナルを Slack 通知（neutral は除く）
+            signal = output.result
+            if (
+                self._notifier
+                and signal.direction != "neutral"
+                and signal.confidence >= self.HIGH_CONFIDENCE_THRESHOLD
+            ):
+                direction_emoji = ":chart_with_upwards_trend:" if signal.direction == "bullish" else ":chart_with_downwards_trend:"
+                body = (
+                    f"{direction_emoji} 方向: {signal.direction}  信頼度: {signal.confidence:.0%}\n"
+                    f"イベント: {signal.event_type}  スコープ: {signal.market_scope}\n"
+                    f"根拠: {signal.reasoning}\n"
+                    f"ソース: {news.source_name} — {news.title}"
+                )
+                await self._notifier.send(
+                    title=f"高信頼度ニュースシグナル ({signal.direction})",
+                    body=body,
+                    level=NotificationLevel.WARN if signal.direction == "bearish" else NotificationLevel.INFO,
+                )
 
         return results

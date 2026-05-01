@@ -22,5 +22,6 @@ def pg_enum[E: PyEnum](enum_cls: type[E], name: str, **kwargs) -> SAEnum:
         enum_cls,
         values_callable=lambda x: [e.value for e in x],
         name=name,
+        create_type=False,  # 型の作成は Alembic migration で手動管理する
         **kwargs,
     )

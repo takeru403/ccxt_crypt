@@ -55,6 +55,22 @@ class NewsNovelty(enum.StrEnum):
     HIGH = "high"  # 初報・市場未織り込みの新情報
 
 
+class SourceCategory(enum.StrEnum):
+    """ニュースソースのカテゴリ。信頼性・速報性の傾向が異なる。"""
+
+    CRYPTO_NATIVE = "crypto_native"  # CoinDesk, CoinTelegraph など暗号通貨専門メディア
+    MAINSTREAM = "mainstream"  # Reuters, Bloomberg などの主流金融メディア
+    SOCIAL = "social"  # Reddit, Twitter などのソーシャルメディア
+
+
+class ImpactDirection(enum.StrEnum):
+    """ニュース後の実際の価格変動方向。LLM予測精度の検証に使う。"""
+
+    UP = "up"
+    DOWN = "down"
+    FLAT = "flat"
+
+
 class EventType(enum.StrEnum):
     """ニュースのイベント種別。CRITICAL イベントは即時発注制御に使う。"""
 

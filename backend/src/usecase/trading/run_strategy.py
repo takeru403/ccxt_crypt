@@ -14,10 +14,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
-from src.domain.ports.trading.repository import AssetRepository, OHLCVRepository
+from src.domain.ports.trading.repository import AssetRepository, OHLCVRepository, SectorRepository
 from src.domain.value_objects.signal_result import SignalResult
 from src.domain.value_objects.strategy_context import StrategyContext
-from src.usecase.strategy_registry import StrategyRegistry
+from src.usecase.trading.strategy_registry import StrategyRegistry
 
 
 @dataclass(frozen=True)
@@ -50,10 +50,12 @@ class RunStrategyUseCase:
         registry: StrategyRegistry,
         ohlcv_repo: OHLCVRepository,
         asset_repo: AssetRepository,
+        sector_repo: SectorRepository | None = None,
     ) -> None:
         self._registry = registry
         self._ohlcv_repo = ohlcv_repo
         self._asset_repo = asset_repo
+        self._sector_repo = sector_repo
 
     def execute(self, input: RunStrategyInput) -> SignalResult:
         strategy = self._registry.get(input.strategy_name)
@@ -70,11 +72,11 @@ class RunStrategyUseCase:
             aid: self._asset_repo.find_by_id(aid) for aid in asset_ids if self._asset_repo.find_by_id(aid) is not None
         }
 
-        # セクター情報を取得（アセットが sector_id を持つ場合）
+        # セクター情報を取得（sector_repo が注入されている場合のみ）
         sector_ids = {a.sector_id for a in assets.values() if a.sector_id is not None}
         sectors = {}
-        if sector_ids and hasattr(self._asset_repo, "find_sector_by_id"):
-            sectors = {sid: self._asset_repo.find_sector_by_id(sid) for sid in sector_ids}
+        if sector_ids and self._sector_repo is not None:
+            sectors = {sid: self._sector_repo.find_by_id(sid) for sid in sector_ids}
 
         context = StrategyContext(
             reference_date=input.reference_date,

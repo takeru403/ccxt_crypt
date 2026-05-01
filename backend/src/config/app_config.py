@@ -8,6 +8,18 @@ class DatabaseConfig(BaseSettings):
     model_config = {"env_prefix": "DATABASE_", "env_file": ".env", "extra": "ignore"}
 
 
+class SlackConfig(BaseSettings):
+    """Slack Incoming Webhook の設定。
+
+    SLACK_WEBHOOK_URL が空の場合は通知をスキップする。
+    """
+
+    webhook_url: str = ""
+    timeout_seconds: float = 10.0
+
+    model_config = {"env_prefix": "SLACK_", "env_file": ".env", "extra": "ignore"}
+
+
 class ExchangeConfig(BaseSettings):
     bybit_api_key: str = ""
     bybit_secret: str = ""
@@ -16,9 +28,25 @@ class ExchangeConfig(BaseSettings):
     model_config = {"env_file": ".env", "extra": "ignore"}
 
 
+class MaxunConfig(BaseSettings):
+    """Maxun スクレイパーサービスへの接続設定。
+
+    MAXUN_BASE_URL でホスト・ポートを差し替え可能にする。
+    例: http://localhost:8080  /  http://maxun-server:8080
+    """
+
+    base_url: str = "http://localhost:8080"
+    api_key: str = ""
+    timeout_seconds: int = 180
+
+    model_config = {"env_prefix": "MAXUN_", "env_file": ".env", "extra": "ignore"}
+
+
 class AppConfig(BaseSettings):
     db: DatabaseConfig = DatabaseConfig()
     exchange: ExchangeConfig = ExchangeConfig()
+    maxun: MaxunConfig = MaxunConfig()
+    slack: SlackConfig = SlackConfig()
 
 
 app_config = AppConfig()

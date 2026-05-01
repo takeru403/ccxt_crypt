@@ -1,6 +1,6 @@
 # Alembicがすべてのモデルを検出できるよう全クラスをここでimportする
 from .base import AsyncSessionFactory, Base, engine
-from .news import NewsAnalysis, NormalizedNews, RawNews, normalized_news_assets
+from .news import NewsAnalysis, NewsPriceImpact, NewsSource, NormalizedNews, RawNews, ScraperConfig, normalized_news_assets
 from .trading import (
     OHLCV,
     Account,
@@ -39,4 +39,7 @@ __all__ = [
     "NormalizedNews",
     "normalized_news_assets",
     "NewsAnalysis",
+    "NewsSource",
+    "ScraperConfig",
+    "NewsPriceImpact",
 ]
