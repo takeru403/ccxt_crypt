@@ -56,11 +56,13 @@ class SlackNotifier:
         text = f"{emoji} *{title}*\n{body}"
 
         try:
-            async with aiohttp.ClientSession(timeout=self._timeout) as session:
-                async with session.post(self._webhook_url, json={"text": text}) as resp:
-                    if resp.status != 200:
-                        body_text = await resp.text()
-                        logger.warning("Slack webhook returned %d: %s", resp.status, body_text)
+            async with (
+                aiohttp.ClientSession(timeout=self._timeout) as session,
+                session.post(self._webhook_url, json={"text": text}) as resp,
+            ):
+                if resp.status != 200:
+                    body_text = await resp.text()
+                    logger.warning("Slack webhook returned %d: %s", resp.status, body_text)
         except Exception:
             # 通知の失敗はメイン処理を止めない
             logger.exception("Failed to send Slack notification: %s", title)

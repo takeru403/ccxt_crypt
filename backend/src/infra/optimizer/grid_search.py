@@ -34,7 +34,7 @@ class GridSearchOptimizer:
 
         keys = list(param_grid.keys())
         combos = list(product(*param_grid.values()))
-        self._trials: list[dict] = [dict(zip(keys, combo)) for combo in combos]
+        self._trials: list[dict] = [dict(zip(keys, combo, strict=False)) for combo in combos]
         self._idx: int = 0
         self._results: list[tuple[dict, float]] = []
 

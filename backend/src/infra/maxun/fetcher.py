@@ -9,6 +9,7 @@ Maxun のスクレイプ結果（markdown / textData）から RawNewsItem のリ
 
 from __future__ import annotations
 
+import contextlib
 import re
 from datetime import UTC, datetime
 
@@ -158,10 +159,8 @@ class MaxunNewsFetcher:
         source_published_at: datetime | None = None
         raw_ts = entry.get(published_at_key)
         if raw_ts:
-            try:
+            with contextlib.suppress(Exception):
                 source_published_at = datetime.fromisoformat(str(raw_ts).replace("Z", "+00:00"))
-            except Exception:
-                pass
 
         # シンボル抽出（title + summary からキーワードマッチ）
         text_for_symbols = f"{title} {summary or ''}"

@@ -7,6 +7,7 @@ MaxunNewsFetcher と同じく NewsFetcher Protocol に duck typing で適合す�
 
 from __future__ import annotations
 
+import contextlib
 import re
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
@@ -72,11 +73,13 @@ class RSSNewsFetcher:
             "Accept": "application/rss+xml, application/atom+xml, text/xml, */*",
         }
         try:
-            async with aiohttp.ClientSession(timeout=_DEFAULT_TIMEOUT) as session:
-                async with session.get(url, headers=headers) as resp:
-                    if resp.status != 200:
-                        return None
-                    return await resp.text()
+            async with (
+                aiohttp.ClientSession(timeout=_DEFAULT_TIMEOUT) as session,
+                session.get(url, headers=headers) as resp,
+            ):
+                if resp.status != 200:
+                    return None
+                return await resp.text()
         except Exception:
             return None
 
@@ -143,10 +146,8 @@ class RSSNewsFetcher:
             except Exception:
                 pass
         elif getattr(entry, "published", None):
-            try:
+            with contextlib.suppress(Exception):
                 source_published_at = parsedate_to_datetime(entry.published)
-            except Exception:
-                pass
 
         # シンボル抽出（title + summary からキーワードマッチ）
         text_for_symbols = f"{title} {summary or ''}"

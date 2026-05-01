@@ -45,11 +45,9 @@ def _is_correct(predicted: NewsDirection, actual: ImpactDirection) -> bool:
     """
     if predicted == NewsDirection.NEUTRAL:
         return False
-    if predicted == NewsDirection.BULLISH and actual == ImpactDirection.UP:
-        return True
-    if predicted == NewsDirection.BEARISH and actual == ImpactDirection.DOWN:
-        return True
-    return False
+    return (predicted == NewsDirection.BULLISH and actual == ImpactDirection.UP) or (
+        predicted == NewsDirection.BEARISH and actual == ImpactDirection.DOWN
+    )
 
 
 class MeasurePriceImpactUseCase:

@@ -42,6 +42,7 @@ Ctrl+C（KeyboardInterrupt）で graceful stop する。
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -457,10 +458,8 @@ class RunLiveUseCase:
 
     async def _notify(self, message: str, level: NotificationLevel = NotificationLevel.INFO) -> None:
         if self._notifier:
-            try:
+            with contextlib.suppress(Exception):
                 await self._notifier.send(title="LiveTrade", body=message, level=level)
-            except Exception:
-                pass
 
     # ------------------------------------------------------------------
     # Graceful stop
