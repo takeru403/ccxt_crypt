@@ -4,7 +4,6 @@
 ccxt レスポンスのパースは ExchangePositionParser に委譲する。
 """
 
-
 from src.domain.entity.trading import PositionEntity
 from src.domain.ports.trading import AssetRepository, PositionRepository
 from src.domain.value_objects import Pnl, Price, Quantity
