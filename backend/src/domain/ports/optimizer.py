@@ -23,10 +23,10 @@ from typing import Protocol
 class ObjectiveMetric(StrEnum):
     """最大化する評価指標。"""
 
-    SHARPE = "sharpe"              # シャープレシオ
+    SHARPE = "sharpe"  # シャープレシオ
     TOTAL_RETURN = "total_return"  # トータルリターン (%)
-    CALMAR = "calmar"              # トータルリターン ÷ 最大ドローダウン（下落リスク調整済み）
-    WIN_RATE = "win_rate"          # 勝率
+    CALMAR = "calmar"  # トータルリターン ÷ 最大ドローダウン（下落リスク調整済み）
+    WIN_RATE = "win_rate"  # 勝率
 
 
 class Optimizer(Protocol):

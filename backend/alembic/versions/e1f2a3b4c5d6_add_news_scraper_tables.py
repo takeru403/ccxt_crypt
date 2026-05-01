@@ -37,18 +37,22 @@ def upgrade() -> None:
     # ---------- Enum types: raw SQL で作成 ----------
     # SQLAlchemy の sa.Enum を op.create_table で使うと _on_table_create が
     # create_type=False を無視するため、raw SQL のみで型を管理する。
-    bind.execute(sa.text(
-        "DO $$ BEGIN "
-        "  CREATE TYPE source_category AS ENUM ('crypto_native', 'mainstream', 'social'); "
-        "EXCEPTION WHEN duplicate_object THEN NULL; "
-        "END $$;"
-    ))
-    bind.execute(sa.text(
-        "DO $$ BEGIN "
-        "  CREATE TYPE impact_direction AS ENUM ('up', 'down', 'flat'); "
-        "EXCEPTION WHEN duplicate_object THEN NULL; "
-        "END $$;"
-    ))
+    bind.execute(
+        sa.text(
+            "DO $$ BEGIN "
+            "  CREATE TYPE source_category AS ENUM ('crypto_native', 'mainstream', 'social'); "
+            "EXCEPTION WHEN duplicate_object THEN NULL; "
+            "END $$;"
+        )
+    )
+    bind.execute(
+        sa.text(
+            "DO $$ BEGIN "
+            "  CREATE TYPE impact_direction AS ENUM ('up', 'down', 'flat'); "
+            "EXCEPTION WHEN duplicate_object THEN NULL; "
+            "END $$;"
+        )
+    )
 
     # ---------- news_sources ----------
     # category カラムは source_category 型を直接 SQL で指定する
@@ -63,10 +67,9 @@ def upgrade() -> None:
         sa.Column("created_at", sa.TIMESTAMP(timezone=True), nullable=False, server_default=sa.text("now()")),
     )
     # カラム型を PostgreSQL native enum に変更する
-    bind.execute(sa.text(
-        "ALTER TABLE news_sources "
-        "ALTER COLUMN category TYPE source_category USING category::source_category"
-    ))
+    bind.execute(
+        sa.text("ALTER TABLE news_sources ALTER COLUMN category TYPE source_category USING category::source_category")
+    )
 
     # ---------- scraper_configs ----------
     op.create_table(
@@ -117,11 +120,13 @@ def upgrade() -> None:
         sa.Column("measured_at", sa.TIMESTAMP(timezone=True), nullable=False, server_default=sa.text("now()")),
     )
     # actual_direction を impact_direction 型に変更する
-    bind.execute(sa.text(
-        "ALTER TABLE news_price_impact "
-        "ALTER COLUMN actual_direction TYPE impact_direction "
-        "USING actual_direction::impact_direction"
-    ))
+    bind.execute(
+        sa.text(
+            "ALTER TABLE news_price_impact "
+            "ALTER COLUMN actual_direction TYPE impact_direction "
+            "USING actual_direction::impact_direction"
+        )
+    )
     op.create_index("idx_price_impact_asset_pending", "news_price_impact", ["asset_id", "price_24h_after"])
     op.create_index("idx_price_impact_measured_at", "news_price_impact", ["measured_at"])
 

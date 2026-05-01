@@ -225,11 +225,7 @@ class NewsSourceRepositoryImpl:
         return NewsSourceEntity.from_orm(obj)
 
     async def update_avg_latency(self, source_id: int, avg_latency_sec: int) -> None:
-        stmt = (
-            update(NewsSource)
-            .where(NewsSource.id == source_id)
-            .values(avg_impact_latency_sec=avg_latency_sec)
-        )
+        stmt = update(NewsSource).where(NewsSource.id == source_id).values(avg_impact_latency_sec=avg_latency_sec)
         await self._session.execute(stmt)
 
 

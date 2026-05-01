@@ -15,15 +15,14 @@
 
 import asyncio
 from datetime import UTC, datetime
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 
 from src.config.app_config import app_config
+from src.domain.enums.trading import AssetType, MarketType
 from src.infra.crypt.ccxt_client import CcxtClient
 from src.infra.database import AsyncSessionFactory
-from src.infra.slack import SlackNotifier
-from src.domain.enums.trading import AssetType, MarketType
 from src.infra.database.trading import (
     AssetRepositoryImpl,
     BalanceRepositoryImpl,
@@ -31,6 +30,7 @@ from src.infra.database.trading import (
     OHLCVRepositoryImpl,
     PositionRepositoryImpl,
 )
+from src.infra.slack import SlackNotifier
 from src.usecase import (
     CancelOrderInput,
     CancelOrderUseCase,
@@ -78,8 +78,10 @@ async def _setup_asset(exchange_name: str, symbol: str, asset_type: str, sandbox
         await session.commit()
     typer.echo(f"exchange_id={exchange.id}  name={exchange.name}")
     typer.echo(f"asset_id={asset.id}  symbol={asset.symbol}  type={asset.asset_type.value}")
-    typer.echo(f"\n次のコマンドで OHLCV を取得できます:")
-    typer.echo(f"  uv run ccxt-crypt trading sync-ohlcv --asset-id {asset.id} --symbol {symbol} --timeframe 1d --limit 500")
+    typer.echo("\n次のコマンドで OHLCV を取得できます:")
+    typer.echo(
+        f"  uv run ccxt-crypt trading sync-ohlcv --asset-id {asset.id} --symbol {symbol} --timeframe 1d --limit 500"
+    )
 
 
 @trading_app.command("setup-asset")
@@ -140,7 +142,9 @@ async def _sync_ohlcv_range(
     total_candles = int((end.replace(tzinfo=UTC) - start.replace(tzinfo=UTC)).total_seconds() * 1000 / tf_ms)
 
     typer.echo(f"取得開始: {symbol}  TF={timeframe}  {start:%Y-%m-%d} 〜 {end:%Y-%m-%d}")
-    typer.echo(f"推定足数: {total_candles:,}  batch={batch_size}  推定リクエスト数: {total_candles // batch_size + 1:,}")
+    typer.echo(
+        f"推定足数: {total_candles:,}  batch={batch_size}  推定リクエスト数: {total_candles // batch_size + 1:,}"
+    )
 
     saved_ref = [0]
 
@@ -341,18 +345,18 @@ async def _backtest(
 
     m = result.metrics
 
-    typer.echo(f"\n{'='*50}")
+    typer.echo(f"\n{'=' * 50}")
     typer.echo(f"バックテスト結果  strategy={result.strategy_name}  asset_id={result.asset_id}")
     typer.echo(f"期間: {result.start:%Y-%m-%d} 〜 {result.end:%Y-%m-%d}  TF={result.timeframe}  window={window}")
-    typer.echo(f"{'='*50}")
+    typer.echo(f"{'=' * 50}")
     typer.echo(f"  トータルリターン : {m.total_return_pct:+.2f}%")
     typer.echo(f"  最大ドローダウン : -{m.max_drawdown_pct:.2f}%")
     typer.echo(f"  シャープレシオ   : {m.sharpe_ratio:.3f}")
     typer.echo(f"  トレード数       : {m.num_trades}")
-    typer.echo(f"  勝率             : {m.win_rate*100:.1f}%")
+    typer.echo(f"  勝率             : {m.win_rate * 100:.1f}%")
     typer.echo(f"  平均損益         : {m.avg_pnl_pct:+.3f}%/trade")
     typer.echo(f"  最終資産         : {result.final_equity:,.2f}  (初期: {result.initial_capital:,.2f})")
-    typer.echo(f"{'='*50}")
+    typer.echo(f"{'=' * 50}")
 
     typer.echo("\nトレード一覧 (最新 10 件):")
     for t in result.trades[-10:]:
@@ -361,7 +365,7 @@ async def _backtest(
             f"  [{icon}] {t.direction.value:<5}  "
             f"{t.entry_ts:%Y-%m-%d %H:%M} → {t.exit_ts:%Y-%m-%d %H:%M}  "
             f"entry={t.entry_price:.4f}  exit={t.exit_price:.4f}  "
-            f"pnl={t.pnl_pct*100:+.3f}%"
+            f"pnl={t.pnl_pct * 100:+.3f}%"
         )
 
 
@@ -427,13 +431,15 @@ async def _place_order(
         order = await uc.run(inp)
         await session.commit()
 
-    typer.echo(f"注文を発行しました:")
+    typer.echo("注文を発行しました:")
     typer.echo(f"  DB id             : {order.id}")
     typer.echo(f"  exchange_order_id : {order.exchange_order_id}")
     typer.echo(f"  side              : {order.side.value}  type={order.order_type.value}")
     typer.echo(f"  amount            : {order.amount}  price={order.price if order.price else 'market'}")
     typer.echo(f"  status            : {order.status.value}")
-    typer.echo(f"  filled            : {order.filled_amount}  avg_price={order.avg_fill_price if order.avg_fill_price else '-'}")
+    typer.echo(
+        f"  filled            : {order.filled_amount}  avg_price={order.avg_fill_price if order.avg_fill_price else '-'}"
+    )
 
 
 @trading_app.command("place-order")
@@ -444,8 +450,8 @@ def place_order(
     amount: Annotated[float, typer.Option(help="発注数量")],
     side: Annotated[str, typer.Option(help="売買方向: buy / sell")] = "buy",
     order_type: Annotated[str, typer.Option("--type", help="注文種別: market / limit / stop / stop_limit")] = "market",
-    price: Annotated[Optional[float], typer.Option(help="指値価格 (成行は省略)")] = None,
-    strategy_run_id: Annotated[Optional[int], typer.Option("--strategy-run-id", help="紐付ける戦略実行 ID")] = None,
+    price: Annotated[float | None, typer.Option(help="指値価格 (成行は省略)")] = None,
+    strategy_run_id: Annotated[int | None, typer.Option("--strategy-run-id", help="紐付ける戦略実行 ID")] = None,
 ) -> None:
     """取引所へ注文を発行し DB に記録する。
 
@@ -474,11 +480,15 @@ async def _poll_order(exchange_order_id: str, symbol: str) -> None:
         order = await uc.run(PollOrderInput(exchange_order_id=exchange_order_id, symbol=symbol))
         await session.commit()
 
-    typer.echo(f"注文状態を更新しました:")
+    typer.echo("注文状態を更新しました:")
     typer.echo(f"  exchange_order_id : {order.exchange_order_id}")
     typer.echo(f"  status            : {order.status.value}")
-    typer.echo(f"  filled            : {order.filled_amount}  avg_price={order.avg_fill_price if order.avg_fill_price else '-'}")
-    typer.echo(f"  fee               : {order.fee if order.fee else '-'}  {order.fee_currency if order.fee_currency else ''}")
+    typer.echo(
+        f"  filled            : {order.filled_amount}  avg_price={order.avg_fill_price if order.avg_fill_price else '-'}"
+    )
+    typer.echo(
+        f"  fee               : {order.fee if order.fee else '-'}  {order.fee_currency if order.fee_currency else ''}"
+    )
 
 
 @trading_app.command("poll-order")
@@ -511,7 +521,7 @@ async def _cancel_order(exchange_order_id: str, symbol: str) -> None:
         order = await uc.run(CancelOrderInput(exchange_order_id=exchange_order_id, symbol=symbol))
         await session.commit()
 
-    typer.echo(f"注文をキャンセルしました:")
+    typer.echo("注文をキャンセルしました:")
     typer.echo(f"  exchange_order_id : {order.exchange_order_id}")
     typer.echo(f"  status            : {order.status.value}")
     typer.echo(f"  closed_at         : {order.closed_at}")
@@ -587,7 +597,6 @@ async def _live_trade(
     max_drawdown_pct: float,
 ) -> None:
     import logging
-    from decimal import Decimal
 
     from src.infra.database.trading import BalanceRepositoryImpl, OHLCVRepositoryImpl, OrderRepositoryImpl
 
@@ -620,7 +629,9 @@ async def _live_trade(
     typer.echo(f"  symbol        : {symbol}  ({quote_currency}建て)")
     typer.echo(f"  strategy      : {strategy}  TF={timeframe}  window={window}  interval={interval}s")
     typer.echo(f"  max_pos_pct   : {max_position_pct * 100:.0f}%")
-    typer.echo(f"  stop_loss     : {stop_loss_pct * 100:.1f}%  take_profit: {take_profit_pct * 100:.1f}%  max_DD: {max_drawdown_pct * 100:.0f}%")
+    typer.echo(
+        f"  stop_loss     : {stop_loss_pct * 100:.1f}%  take_profit: {take_profit_pct * 100:.1f}%  max_DD: {max_drawdown_pct * 100:.0f}%"
+    )
     typer.echo("Ctrl+C で停止します。\n")
 
     notifier = SlackNotifier(app_config.slack)
@@ -647,10 +658,14 @@ def live_trade(
     timeframe: Annotated[str, typer.Option(help="時間軸 (1m / 5m / 1h / 1d など)")] = "1h",
     window: Annotated[int, typer.Option(help="戦略に渡すローリングウィンドウ足数")] = 200,
     interval: Annotated[float, typer.Option(help="ループ間隔(秒)。1h足なら 3600 推奨")] = 3600.0,
-    max_position_pct: Annotated[float, typer.Option("--max-pos-pct", help="残高の何%をポジションに使うか (0〜1)")] = 0.1,
+    max_position_pct: Annotated[
+        float, typer.Option("--max-pos-pct", help="残高の何%をポジションに使うか (0〜1)")
+    ] = 0.1,
     stop_loss_pct: Annotated[float, typer.Option("--stop-loss", help="損切りライン (例: 0.02 = 2%)")] = 0.02,
     take_profit_pct: Annotated[float, typer.Option("--take-profit", help="利確ライン (例: 0.04 = 4%)")] = 0.04,
-    max_drawdown_pct: Annotated[float, typer.Option("--max-dd", help="最大ドローダウン超過で自動停止 (例: 0.15 = 15%)")] = 0.15,
+    max_drawdown_pct: Annotated[
+        float, typer.Option("--max-dd", help="最大ドローダウン超過で自動停止 (例: 0.15 = 15%)")
+    ] = 0.15,
 ) -> None:
     """シグナルを定期計算し、リスク管理しながら自動売買するライブトレーディングを開始する。
 
@@ -670,9 +685,18 @@ def live_trade(
     """
     asyncio.run(
         _live_trade(
-            account_id, asset_id, symbol, quote_currency,
-            strategy, timeframe, window, interval,
-            max_position_pct, stop_loss_pct, take_profit_pct, max_drawdown_pct,
+            account_id,
+            asset_id,
+            symbol,
+            quote_currency,
+            strategy,
+            timeframe,
+            window,
+            interval,
+            max_position_pct,
+            stop_loss_pct,
+            take_profit_pct,
+            max_drawdown_pct,
         )
     )
 
@@ -768,16 +792,19 @@ async def _optimize(
     # Optimizer を組み立てる
     if optimizer_name == "grid":
         from src.infra.optimizer import GridSearchOptimizer
+
         grid = _parse_grid_param(params)
         optimizer = GridSearchOptimizer(param_grid=grid)
         typer.echo(f"グリッドサーチ: {optimizer.total_trials} 通りを試行します")
     elif optimizer_name == "random":
         from src.infra.optimizer import RandomSearchOptimizer
+
         space = _parse_grid_param(params)
         optimizer = RandomSearchOptimizer(param_space=space, n_trials=n_trials, seed=seed)
         typer.echo(f"ランダムサーチ: {n_trials} 試行")
     elif optimizer_name == "optuna":
         from src.infra.optimizer.optuna_optimizer import OptunaOptimizer
+
         space = _parse_optuna_param(params)
         optimizer = OptunaOptimizer(param_space=space, n_trials=n_trials, seed=seed)
         typer.echo(f"Optuna（ベイズ最適化）: {n_trials} 試行")
@@ -809,9 +836,9 @@ async def _optimize(
         )
 
     # 結果表示
-    typer.echo(f"\n{'='*55}")
+    typer.echo(f"\n{'=' * 55}")
     typer.echo(f"最適化完了  strategy={result.strategy_name}  trials={result.total_trials}")
-    typer.echo(f"{'='*55}")
+    typer.echo(f"{'=' * 55}")
     typer.echo(f"  最良スコア ({metric}): {result.best_score:.4f}")
     typer.echo(f"  最良パラメータ: {result.best_params}")
 
@@ -825,7 +852,7 @@ async def _optimize(
             f"dd={m.max_drawdown_pct:.2f}%  trades={m.num_trades}  "
             f"params={t.params}"
         )
-    typer.echo(f"{'='*55}")
+    typer.echo(f"{'=' * 55}")
 
 
 @trading_app.command("optimize")
@@ -843,7 +870,7 @@ def optimize(
     fee: Annotated[float, typer.Option(help="片道フィー率")] = 0.001,
     metric: Annotated[str, typer.Option(help="評価指標: sharpe / total_return / calmar / win_rate")] = "sharpe",
     n_trials: Annotated[int, typer.Option("--n-trials", help="random / optuna の試行回数")] = 50,
-    seed: Annotated[Optional[int], typer.Option(help="乱数シード（再現性用）")] = None,
+    seed: Annotated[int | None, typer.Option(help="乱数シード（再現性用）")] = None,
     top_n: Annotated[int, typer.Option("--top-n", help="上位何件を表示するか")] = 5,
 ) -> None:
     """戦略パラメータを最適化してベストな組み合わせを探す。
@@ -868,8 +895,20 @@ def optimize(
     """
     asyncio.run(
         _optimize(
-            asset_id, strategy, timeframe, start, end,
-            window, step, capital, fee,
-            metric, optimizer_name, params, n_trials, seed, top_n,
+            asset_id,
+            strategy,
+            timeframe,
+            start,
+            end,
+            window,
+            step,
+            capital,
+            fee,
+            metric,
+            optimizer_name,
+            params,
+            n_trials,
+            seed,
+            top_n,
         )
     )

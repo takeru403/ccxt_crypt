@@ -78,7 +78,6 @@ class OptunaOptimizer:
         if self._done >= self._n_trials:
             return None
 
-        import optuna
 
         self._current_trial = self._study.ask()
         params: dict = {}

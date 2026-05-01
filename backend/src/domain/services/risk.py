@@ -11,7 +11,6 @@
 
 from __future__ import annotations
 
-import math
 from decimal import ROUND_DOWN, Decimal
 
 from src.domain.enums.strategy import SignalDirection

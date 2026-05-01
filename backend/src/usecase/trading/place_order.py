@@ -26,7 +26,6 @@ from src.domain.value_objects import Currency, Fee, Price, Quantity
 from src.infra.crypt.ccxt_client import CcxtClient
 from src.infra.crypt.exchange_order_parser import ExchangeOrderParser, ParsedOrderResponse
 
-
 # ------------------------------------------------------------------
 # PlaceOrderUseCase
 # ------------------------------------------------------------------
@@ -38,13 +37,13 @@ class PlaceOrderInput:
 
     account_id: int
     asset_id: int
-    symbol: str                      # 例: "BTC/USDT"
+    symbol: str  # 例: "BTC/USDT"
     side: OrderSide
     order_type: OrderType
-    amount: Decimal                  # 発注数量
-    price: Decimal | None = None     # 指値価格。成行は None
+    amount: Decimal  # 発注数量
+    price: Decimal | None = None  # 指値価格。成行は None
     strategy_run_id: int | None = None
-    params: dict = field(default_factory=dict)   # 取引所固有パラメータ (例: reduceOnly)
+    params: dict = field(default_factory=dict)  # 取引所固有パラメータ (例: reduceOnly)
 
 
 class PlaceOrderUseCase:
@@ -107,7 +106,9 @@ class PlaceOrderUseCase:
 
         # 4. Slack 通知
         if self._notifier:
-            price_str = f"@ {parsed.avg_fill_price}" if parsed.avg_fill_price else f"指値 {inp.price}" if inp.price else "成行"
+            price_str = (
+                f"@ {parsed.avg_fill_price}" if parsed.avg_fill_price else f"指値 {inp.price}" if inp.price else "成行"
+            )
             body = (
                 f"シンボル: {inp.symbol}\n"
                 f"方向: {inp.side.value}  種別: {inp.order_type.value}\n"

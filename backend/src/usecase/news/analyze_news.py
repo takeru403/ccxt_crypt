@@ -81,12 +81,10 @@ class AnalyzeNewsUseCase:
 
             # 高信頼度のシグナルを Slack 通知（neutral は除く）
             signal = output.result
-            if (
-                self._notifier
-                and signal.direction != "neutral"
-                and signal.confidence >= self.HIGH_CONFIDENCE_THRESHOLD
-            ):
-                direction_emoji = ":chart_with_upwards_trend:" if signal.direction == "bullish" else ":chart_with_downwards_trend:"
+            if self._notifier and signal.direction != "neutral" and signal.confidence >= self.HIGH_CONFIDENCE_THRESHOLD:
+                direction_emoji = (
+                    ":chart_with_upwards_trend:" if signal.direction == "bullish" else ":chart_with_downwards_trend:"
+                )
                 body = (
                     f"{direction_emoji} 方向: {signal.direction}  信頼度: {signal.confidence:.0%}\n"
                     f"イベント: {signal.event_type}  スコープ: {signal.market_scope}\n"

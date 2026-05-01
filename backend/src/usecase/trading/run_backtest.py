@@ -21,7 +21,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import datetime
 from decimal import Decimal
 
 from src.domain.entity.trading.ohlcv import OHLCVEntity
@@ -41,10 +41,10 @@ class RunBacktestInput:
     timeframe: str
     start: datetime
     end: datetime
-    window: int = 252            # ローリングウィンドウ足数
-    step: int = 1                # 何足ごとにシグナルを計算するか (LPPLS は重いので増やす)
+    window: int = 252  # ローリングウィンドウ足数
+    step: int = 1  # 何足ごとにシグナルを計算するか (LPPLS は重いので増やす)
     initial_capital: float = 10_000.0
-    fee_rate: float = 0.001      # 片道フィー率 (0.1%)
+    fee_rate: float = 0.001  # 片道フィー率 (0.1%)
     params: dict = field(default_factory=dict)
 
 

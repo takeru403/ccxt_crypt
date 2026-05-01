@@ -67,8 +67,7 @@ class RSSNewsFetcher:
         """RSS フィード XML を取得して文字列で返す。取得失敗時は None。"""
         headers = {
             "User-Agent": (
-                "Mozilla/5.0 (compatible; ccxt-crypt-news-bot/1.0; "
-                "+https://github.com/takeru403/ccxt_crypt)"
+                "Mozilla/5.0 (compatible; ccxt-crypt-news-bot/1.0; +https://github.com/takeru403/ccxt_crypt)"
             ),
             "Accept": "application/rss+xml, application/atom+xml, text/xml, */*",
         }
@@ -138,6 +137,7 @@ class RSSNewsFetcher:
         if getattr(entry, "published_parsed", None):
             try:
                 import calendar
+
                 ts = calendar.timegm(entry.published_parsed)
                 source_published_at = datetime.fromtimestamp(ts, tz=UTC)
             except Exception:

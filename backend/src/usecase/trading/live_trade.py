@@ -80,12 +80,12 @@ class LiveTradeConfig:
 
     account_id: int
     asset_id: int
-    symbol: str                          # 例: "BTC/USDT"
-    quote_currency: str                  # 残高参照用の通貨 (例: "USDT")
-    strategy_name: str                   # StrategyRegistry に登録された名前
-    timeframe: str                       # 例: "1h"
-    window: int = 200                    # 戦略に渡すローリングウィンドウ足数
-    interval_sec: float = 3600.0         # ループ間隔(秒)。1h足なら 3600 が目安
+    symbol: str  # 例: "BTC/USDT"
+    quote_currency: str  # 残高参照用の通貨 (例: "USDT")
+    strategy_name: str  # StrategyRegistry に登録された名前
+    timeframe: str  # 例: "1h"
+    window: int = 200  # 戦略に渡すローリングウィンドウ足数
+    interval_sec: float = 3600.0  # ループ間隔(秒)。1h足なら 3600 が目安
     risk: RiskConfig = field(default_factory=RiskConfig)
     strategy_params: dict = field(default_factory=dict)  # 戦略固有パラメータ
 
@@ -100,10 +100,10 @@ class _LoopState:
     """1 ループ実行中の状態を保持する内部オブジェクト。"""
 
     current_direction: SignalDirection = SignalDirection.NEUTRAL
-    open_order_id: str | None = None     # 取引所の未約定注文 ID
-    entry_price: Decimal | None = None   # 現在ポジションのエントリー価格
+    open_order_id: str | None = None  # 取引所の未約定注文 ID
+    entry_price: Decimal | None = None  # 現在ポジションのエントリー価格
     initial_equity: Decimal | None = None  # ループ開始時の残高（DD監視用）
-    stop: bool = False                   # True になったらループを終了する
+    stop: bool = False  # True になったらループを終了する
 
 
 # ------------------------------------------------------------------
@@ -215,9 +215,7 @@ class RunLiveUseCase:
 
         # Step 5: 最大ドローダウン判定
         current_equity = await self._fetch_free_balance(config)
-        if state.initial_equity and self._risk.exceeded_max_drawdown(
-            state.initial_equity, current_equity, config.risk
-        ):
+        if state.initial_equity and self._risk.exceeded_max_drawdown(state.initial_equity, current_equity, config.risk):
             dd_pct = self._risk.drawdown_pct(state.initial_equity, current_equity) * 100
             msg = f"最大ドローダウン超過 ({dd_pct:.1f}% >= {config.risk.max_drawdown_pct * 100:.1f}%). ループを停止します。"
             logger.error(msg)
@@ -281,7 +279,7 @@ class RunLiveUseCase:
             timeframe=config.timeframe,
             since=since,
         )
-        candles = candles[-config.window:]
+        candles = candles[-config.window :]
 
         if len(candles) < config.window:
             logger.warning("OHLCV 不足 (%d / %d 本). NEUTRAL を返します。", len(candles), config.window)
@@ -367,7 +365,12 @@ class RunLiveUseCase:
                     amount=entry_amount,
                 )
             )
-            logger.info("エントリー注文発行: side=%s id=%s amount=%s", entry_side.value, entry_order.exchange_order_id, entry_amount)
+            logger.info(
+                "エントリー注文発行: side=%s id=%s amount=%s",
+                entry_side.value,
+                entry_order.exchange_order_id,
+                entry_amount,
+            )
             state.open_order_id = entry_order.exchange_order_id
             state.entry_price = current_price  # 損切り・利確の基準価格
 
@@ -471,9 +474,7 @@ class RunLiveUseCase:
 
         logger.info("未約定注文をキャンセルします: %s", state.open_order_id)
         try:
-            await self._cancel_uc.run(
-                CancelOrderInput(exchange_order_id=state.open_order_id, symbol=config.symbol)
-            )
+            await self._cancel_uc.run(CancelOrderInput(exchange_order_id=state.open_order_id, symbol=config.symbol))
             logger.info("キャンセル完了。")
         except Exception as exc:
             logger.error("キャンセル失敗: %s", exc)

@@ -12,7 +12,6 @@ from src.domain.value_objects import Pnl, Price, Quantity
 class PositionEntity(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-
     id: int = Field(description="ポジションの内部ID。")
     account_id: int = Field(description="このポジションを保有するアカウントのID。")
     asset_id: int = Field(description="ポジションの対象アセットのID。")

@@ -29,12 +29,12 @@ class BacktestTrade:
 class BacktestMetrics:
     """バックテスト全体の集計指標。"""
 
-    total_return_pct: float      # 期間トータルリターン (%)
+    total_return_pct: float  # 期間トータルリターン (%)
     num_trades: int
-    win_rate: float              # 勝率 0〜1
-    max_drawdown_pct: float      # 最大ドローダウン (%)
-    sharpe_ratio: float          # 年率シャープレシオ (無リスクレート=0)
-    avg_pnl_pct: float           # 平均損益率 (%)
+    win_rate: float  # 勝率 0〜1
+    max_drawdown_pct: float  # 最大ドローダウン (%)
+    sharpe_ratio: float  # 年率シャープレシオ (無リスクレート=0)
+    avg_pnl_pct: float  # 平均損益率 (%)
 
 
 @dataclass

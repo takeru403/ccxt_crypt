@@ -35,7 +35,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import datetime
 
 from src.domain.ports.optimizer import ObjectiveMetric, Optimizer
 from src.domain.ports.trading.repository import OHLCVRepository
@@ -65,7 +65,7 @@ class OptimizeInput:
     initial_capital: float = 10_000.0
     fee_rate: float = 0.001
     metric: ObjectiveMetric = ObjectiveMetric.SHARPE
-    base_params: dict = field(default_factory=dict)   # 最適化しない固定パラメータ
+    base_params: dict = field(default_factory=dict)  # 最適化しない固定パラメータ
 
 
 @dataclass(frozen=True)

@@ -205,34 +205,34 @@ class MaxunNewsFetcher:
         """
         items: list[RawNewsItem] = []
         # h2 見出し（## ）で記事を分割
-        sections = re.split(r'\n##\s+', markdown)
+        sections = re.split(r"\n##\s+", markdown)
 
         for section in sections[1:]:  # 先頭はページ全体のヘッダーなのでスキップ
-            lines = [ln.strip() for ln in section.split('\n') if ln.strip()]
+            lines = [ln.strip() for ln in section.split("\n") if ln.strip()]
             if not lines:
                 continue
 
             title = lines[0].strip()
             # markdown リンク形式 [text](url) を除去したタイトル
-            title = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', title).strip()
+            title = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", title).strip()
             if not title:
                 continue
 
             # URL の抽出: 画像URL・トラッキングURLを除いた最初のリンクを使う
             url_raw: str | None = None
             # markdown リンク形式 [text](url) を全て取得して画像・CDN を除外
-            all_links = re.findall(r'\[([^\]]*)\]\((https?://[^)]+)\)', section)
+            all_links = re.findall(r"\[([^\]]*)\]\((https?://[^)]+)\)", section)
             for _text, _href in all_links:
                 # 画像・CDN・アンカーのみのリンクを除外
-                if any(x in _href for x in ['_next/image', 'cdn.sanity', '.jpg', '.png', '.gif', '.webp', '#']):
+                if any(x in _href for x in ["_next/image", "cdn.sanity", ".jpg", ".png", ".gif", ".webp", "#"]):
                     continue
                 url_raw = _href
                 break
             # markdown リンクがなければテキスト中の https:// を探す（画像除外）
             if not url_raw:
-                for bare in re.finditer(r'https?://[^\s)>\]]+', section):
+                for bare in re.finditer(r"https?://[^\s)>\]]+", section):
                     href = bare.group(0)
-                    if not any(x in href for x in ['_next/image', 'cdn.sanity', '.jpg', '.png', '.gif', '.webp']):
+                    if not any(x in href for x in ["_next/image", "cdn.sanity", ".jpg", ".png", ".gif", ".webp"]):
                         url_raw = href
                         break
 
@@ -241,8 +241,9 @@ class MaxunNewsFetcher:
                 continue
 
             # 相対 URL の補完
-            if url_raw.startswith('/'):
+            if url_raw.startswith("/"):
                 from urllib.parse import urlparse as _urlparse
+
                 _p = _urlparse(self._config.target_url)
                 url_raw = f"{_p.scheme}://{_p.netloc}{url_raw}"
 
@@ -253,8 +254,7 @@ class MaxunNewsFetcher:
 
             # summary: 最初の本文行（By xxx 行と見出し行を除く）
             summary_lines = [
-                ln for ln in lines[1:]
-                if not ln.startswith('By ') and not ln.startswith('![') and len(ln) > 20
+                ln for ln in lines[1:] if not ln.startswith("By ") and not ln.startswith("![") and len(ln) > 20
             ]
             summary = summary_lines[0] if summary_lines else None
 
@@ -275,21 +275,23 @@ class MaxunNewsFetcher:
                 },
             }
 
-            items.append(RawNewsItem(
-                source_name=self._config.source_name,
-                fetch_method=FetchMethod.MAXUN,
-                external_id=None,
-                title=title,
-                summary=summary,
-                url=url,
-                source_published_at=None,
-                language="en",
-                content_type=ContentType.ARTICLE,
-                market_scope=MarketScope.SINGLE_ASSET,
-                symbols=symbols,
-                importance_hint=ImportanceLevel.NORMAL,
-                raw_payload=raw_payload,
-            ))
+            items.append(
+                RawNewsItem(
+                    source_name=self._config.source_name,
+                    fetch_method=FetchMethod.MAXUN,
+                    external_id=None,
+                    title=title,
+                    summary=summary,
+                    url=url,
+                    source_published_at=None,
+                    language="en",
+                    content_type=ContentType.ARTICLE,
+                    market_scope=MarketScope.SINGLE_ASSET,
+                    symbols=symbols,
+                    importance_hint=ImportanceLevel.NORMAL,
+                    raw_payload=raw_payload,
+                )
+            )
 
         return items
 

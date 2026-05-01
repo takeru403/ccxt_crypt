@@ -51,9 +51,7 @@ class InsufficientOHLCVDataError(DomainError):
     """戦略計算に必要なローソク足データが不足している。"""
 
     def __init__(self, asset_id: int, required: int, actual: int) -> None:
-        super().__init__(
-            f"asset_id={asset_id} の OHLCV が不足しています (必要: {required} 本 / 実際: {actual} 本)"
-        )
+        super().__init__(f"asset_id={asset_id} の OHLCV が不足しています (必要: {required} 本 / 実際: {actual} 本)")
         self.asset_id = asset_id
         self.required = required
         self.actual = actual

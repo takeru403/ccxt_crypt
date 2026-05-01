@@ -16,7 +16,6 @@ from src.domain.entity.trading import (
     PositionEntity,
 )
 from src.domain.entity.trading.sector_definition import SectorDefinitionEntity
-from src.domain.value_objects import Currency, Fee, Pnl, Price, Quantity
 from src.domain.enums.trading import (
     AccountType,
     AssetType,
@@ -26,6 +25,7 @@ from src.domain.enums.trading import (
     OrderType,
     PositionSide,
 )
+from src.domain.value_objects import Currency, Fee, Pnl, Price, Quantity
 
 from .account import Account
 from .asset import Asset

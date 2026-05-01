@@ -12,7 +12,7 @@
 
 import asyncio
 from datetime import UTC
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 
@@ -159,8 +159,12 @@ def register_scraper(
     fetch_method: Annotated[str, typer.Option("--fetch-method", help="取得手段: rss / maxun")] = "rss",
     category: Annotated[str, typer.Option(help="ソースカテゴリ")] = "crypto_native",
     credibility: Annotated[float, typer.Option(help="信頼性スコア 0.0〜1.0")] = 0.5,
-    field_mapping: Annotated[Optional[str], typer.Option("--field-mapping", help='フィールドマッピング JSON文字列')] = None,
-    schedule: Annotated[Optional[str], typer.Option(help='Maxun スケジュール JSON文字列 (fetch_method=maxun 時のみ有効)')] = None,
+    field_mapping: Annotated[
+        str | None, typer.Option("--field-mapping", help="フィールドマッピング JSON文字列")
+    ] = None,
+    schedule: Annotated[
+        str | None, typer.Option(help="Maxun スケジュール JSON文字列 (fetch_method=maxun 時のみ有効)")
+    ] = None,
 ) -> None:
     """スクレイパー設定を DB に保存する。RSS と Maxun の両方に対応。
 
@@ -209,9 +213,11 @@ async def _sync_news(
 
 @news_app.command("sync-news")
 def sync_news(
-    source: Annotated[Optional[str], typer.Option(help="特定ソースのみ実行 (省略時は全ソース)")] = None,
-    symbols: Annotated[Optional[list[str]], typer.Option(help="絞り込む銘柄シンボル (例: --symbols BTC --symbols ETH)")] = None,
-    exchange_id: Annotated[Optional[int], typer.Option("--exchange-id", help="アセット解決に使う取引所 ID")] = None,
+    source: Annotated[str | None, typer.Option(help="特定ソースのみ実行 (省略時は全ソース)")] = None,
+    symbols: Annotated[
+        list[str] | None, typer.Option(help="絞り込む銘柄シンボル (例: --symbols BTC --symbols ETH)")
+    ] = None,
+    exchange_id: Annotated[int | None, typer.Option("--exchange-id", help="アセット解決に使う取引所 ID")] = None,
 ) -> None:
     """Maxun スクレイパーを実行してニュースを DB に保存する。"""
     asyncio.run(_sync_news(source, symbols, exchange_id))
@@ -253,8 +259,7 @@ async def _analyze_news(asset_id: int, since_hours: int, limit: int) -> None:
     # LLMClient の具体実装を DI する。
     # infra/llm/ に実装を追加してここでインポートすること。
     raise NotImplementedError(
-        "LLM クライアント実装が未作成です。"
-        " src/infra/llm/ に LLMClient Protocol を実装してください。"
+        "LLM クライアント実装が未作成です。 src/infra/llm/ に LLMClient Protocol を実装してください。"
     )
 
     async with AsyncSessionFactory() as session:  # noqa: unreachable
@@ -270,8 +275,7 @@ async def _analyze_news(asset_id: int, since_hours: int, limit: int) -> None:
     typer.echo(f"analyze-news: {len(results)} article(s) analyzed (asset_id={asset_id})")
     for a in results:
         typer.echo(
-            f"  direction={a.direction.value:<8}  conf={float(a.confidence.value):.2f}"
-            f"  event={a.event_type.value}"
+            f"  direction={a.direction.value:<8}  conf={float(a.confidence.value):.2f}  event={a.event_type.value}"
         )
 
 
@@ -313,10 +317,7 @@ async def _show_scrapers() -> None:
     for c in configs:
         last_run = c.last_run_at.strftime("%Y-%m-%d %H:%M") if c.last_run_at else "never"
         robot_info = f"  robot_id={c.robot_id:<36}" if c.robot_id else ""
-        typer.echo(
-            f"  [{c.id}] {c.source_name:<30}  method={c.fetch_method.value:<8}{robot_info}"
-            f"  last_run={last_run}"
-        )
+        typer.echo(f"  [{c.id}] {c.source_name:<30}  method={c.fetch_method.value:<8}{robot_info}  last_run={last_run}")
         typer.echo(f"       url={c.target_url}")
 
 
