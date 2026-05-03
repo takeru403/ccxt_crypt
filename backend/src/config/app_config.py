@@ -2,7 +2,7 @@ from pydantic_settings import BaseSettings
 
 
 class DatabaseConfig(BaseSettings):
-    url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/ccxt_crypt"
+    url: str = "postgresql+asyncpg://postgres:postgres@localhost:5434/ccxt_crypt"
     echo: bool = False
 
     model_config = {"env_prefix": "DATABASE_", "env_file": ".env", "extra": "ignore"}
@@ -21,6 +21,18 @@ class SlackConfig(BaseSettings):
 
 
 class ExchangeConfig(BaseSettings):
+    """取引所接続設定。
+
+    EXCHANGE_TYPE で使用する取引所を切り替える（デフォルト: gmo）。
+    """
+
+    exchange_type: str = "gmo"  # "gmo" | "bybit"
+
+    # GMO Coin
+    gmo_api_key: str = ""
+    gmo_api_secret: str = ""
+
+    # Bybit (後方互換)
     bybit_api_key: str = ""
     bybit_secret: str = ""
     sandbox: bool = True
@@ -29,11 +41,7 @@ class ExchangeConfig(BaseSettings):
 
 
 class MaxunConfig(BaseSettings):
-    """Maxun スクレイパーサービスへの接続設定。
-
-    MAXUN_BASE_URL でホスト・ポートを差し替え可能にする。
-    例: http://localhost:8080  /  http://maxun-server:8080
-    """
+    """Maxun スクレイパーサービスへの接続設定。"""
 
     base_url: str = "http://localhost:8080"
     api_key: str = ""
@@ -43,10 +51,7 @@ class MaxunConfig(BaseSettings):
 
 
 class OpenAIConfig(BaseSettings):
-    """OpenAI API の設定。
-
-    OPENAI_API_KEY が空の場合は LLMClient の初期化時にエラーになる。
-    """
+    """OpenAI API の設定。"""
 
     api_key: str = ""
     timeout_seconds: float = 60.0

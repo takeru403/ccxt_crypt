@@ -48,4 +48,5 @@ data/
 # Logs
 *.log
 
--
+# Papers (arq managed) - PDFとassetsはpapers/fetched/.gitignoreで管理
+

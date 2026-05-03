@@ -20,9 +20,9 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 
-def _e(name: str) -> sa.Enum:
+def _e(name: str) -> postgresql.ENUM:
     """既作成済みの Enum 型を参照するだけ（create_type=False）。"""
-    return sa.Enum(name=name, create_type=False)
+    return postgresql.ENUM(name=name, create_type=False)
 
 
 def upgrade() -> None:

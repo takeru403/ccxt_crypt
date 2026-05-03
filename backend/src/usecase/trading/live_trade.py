@@ -55,7 +55,7 @@ from src.domain.ports.trading.repository import BalanceRepository, OHLCVReposito
 from src.domain.services.risk import RiskManager
 from src.domain.value_objects.risk_config import RiskConfig
 from src.domain.value_objects.strategy_context import StrategyContext
-from src.infra.crypt.ccxt_client import CcxtClient
+from src.domain.ports.trading.exchange_client import ExchangeClient
 from src.usecase.trading.place_order import (
     CancelOrderInput,
     CancelOrderUseCase,
@@ -120,7 +120,7 @@ class RunLiveUseCase:
 
     def __init__(
         self,
-        ccxt_client: CcxtClient,
+        ccxt_client: ExchangeClient,
         ohlcv_repo: OHLCVRepository,
         order_repo: OrderRepository,
         balance_repo: BalanceRepository,

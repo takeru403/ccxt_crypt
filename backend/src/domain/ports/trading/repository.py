@@ -34,7 +34,9 @@ class ExchangeRepository(Protocol):
         name: str,
         market_type: MarketType,
         is_sandbox: bool,
-    ) -> ExchangeEntity: ...
+    ) -> ExchangeEntity:
+        """取引所マスタを取得または新規作成して返す。"""
+        ...
 
 
 class AccountRepository(Protocol):
@@ -45,11 +47,17 @@ class AccountRepository(Protocol):
         exchange_id: int,
         name: str,
         account_type: AccountType,
-    ) -> AccountEntity: ...
+    ) -> AccountEntity:
+        """口座を取得または新規作成して返す。"""
+        ...
 
-    async def find_by_id(self, account_id: int) -> AccountEntity | None: ...
+    async def find_by_id(self, account_id: int) -> AccountEntity | None:
+        """IDで口座を取得する。存在しない場合は None を返す。"""
+        ...
 
-    async def find_by_exchange(self, exchange_id: int) -> list[AccountEntity]: ...
+    async def find_by_exchange(self, exchange_id: int) -> list[AccountEntity]:
+        """指定取引所に紐付く全口座を返す。"""
+        ...
 
 
 class AssetRepository(Protocol):
@@ -64,15 +72,21 @@ class AssetRepository(Protocol):
         quote_asset: str | None = None,
         tick_size: Decimal | None = None,
         lot_size: Decimal | None = None,
-    ) -> AssetEntity: ...
+    ) -> AssetEntity:
+        """取引ペアを取得または新規作成して返す。"""
+        ...
 
     async def find_by_symbol(
         self,
         exchange_id: int,
         symbol: str,
-    ) -> AssetEntity | None: ...
+    ) -> AssetEntity | None:
+        """シンボルで取引ペアを検索する。存在しない場合は None を返す。"""
+        ...
 
-    async def find_all_by_exchange(self, exchange_id: int) -> list[AssetEntity]: ...
+    async def find_all_by_exchange(self, exchange_id: int) -> list[AssetEntity]:
+        """指定取引所に紐付く全取引ペアを返す。"""
+        ...
 
 
 class OHLCVRepository(Protocol):

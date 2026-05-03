@@ -1,0 +1,9 @@
+packages:
+  - type: github_release
+    repo_owner: orangekame3
+    repo_name: arq
+    asset: "arq_{{.OS | title}}_{{.Arch | title}}.tar.gz"
+    format: tar.gz
+    files:
+      - name: arq
+        src: arq

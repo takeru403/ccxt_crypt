@@ -7,7 +7,7 @@ ccxt レスポンスのパースは ExchangePositionParser に委譲する。
 from src.domain.entity.trading import PositionEntity
 from src.domain.ports.trading import AssetRepository, PositionRepository
 from src.domain.value_objects import Pnl, Price, Quantity
-from src.infra.crypt.ccxt_client import CcxtClient
+from src.domain.ports.trading.exchange_client import ExchangeClient
 from src.infra.crypt.exchange_position_parser import ExchangePositionParser
 
 
@@ -20,7 +20,7 @@ class SyncPositionsUseCase:
 
     def __init__(
         self,
-        ccxt_client: CcxtClient,
+        ccxt_client: ExchangeClient,
         position_repo: PositionRepository,
         asset_repo: AssetRepository,
     ) -> None:

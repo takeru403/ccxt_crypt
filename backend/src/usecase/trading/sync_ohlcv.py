@@ -7,19 +7,21 @@ import asyncio
 from datetime import datetime
 
 from src.domain.ports.trading import OHLCVRepository
-from src.infra.crypt.ccxt_client import CcxtClient
+from src.domain.ports.trading.exchange_client import ExchangeClient
 
 # timeframe 文字列 → ミリ秒変換テーブル
 _TF_MS: dict[str, int] = {
     "1m": 60_000,
     "3m": 180_000,
     "5m": 300_000,
+    "10m": 600_000,
     "15m": 900_000,
     "30m": 1_800_000,
     "1h": 3_600_000,
     "2h": 7_200_000,
     "4h": 14_400_000,
     "6h": 21_600_000,
+    "8h": 28_800_000,
     "12h": 43_200_000,
     "1d": 86_400_000,
     "1w": 604_800_000,
@@ -40,7 +42,7 @@ class SyncOHLCVUseCase:
 
     def __init__(
         self,
-        ccxt_client: CcxtClient,
+        ccxt_client: ExchangeClient,
         ohlcv_repo: OHLCVRepository,
     ) -> None:
         self._ccxt = ccxt_client
@@ -80,20 +82,20 @@ class SyncOHLCVUseCase:
         timeframe: str,
         start: datetime,
         end: datetime,
-        batch_size: int = 200,
-        interval_sec: float = 0.3,
+        batch_size: int = 1000,
+        interval_sec: float = 0.5,
         progress_callback=None,
     ) -> int:
         """指定期間の OHLCV を全件取得して DB に保存する（ページネーションループ）。
 
         Args:
             asset_id: DB アセット ID。
-            symbol: 取引所シンボル（例: "BTC/USDT"）。
-            timeframe: 時間軸（例: "1m"）。
+            symbol: 取引所シンボル（例: "BTC/JPY"）。
+            timeframe: 時間軸（例: "1h"）。
             start: 取得開始日時 (UTC)。
             end: 取得終了日時 (UTC)。
-            batch_size: 1リクエストあたりの取得本数（取引所上限に依存、Bybit は 200）。
-            interval_sec: リクエスト間のスリープ秒数（レートリミット対策）。
+            batch_size: 1バッチあたりの取得本数。GMO は並列フェッチするため大きめ推奨（デフォルト 1000）。
+            interval_sec: バッチ間のスリープ秒数（レートリミット対策）。
             progress_callback: (fetched: int, total_saved: int) を受け取るコールバック（省略可）。
 
         Returns:

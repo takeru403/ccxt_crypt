@@ -1,0 +1,4 @@
+# PDFとassetsはgit管理しない
+*.pdf
+assets/
+thumbnail.*

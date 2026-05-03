@@ -21,7 +21,7 @@ import typer
 
 from src.config.app_config import app_config
 from src.domain.enums.trading import AssetType, MarketType
-from src.infra.crypt.ccxt_client import CcxtClient
+from src.infra.crypt.gmo_client import GmoCoinClient
 from src.infra.database import AsyncSessionFactory
 from src.infra.database.trading import (
     AssetRepositoryImpl,
@@ -53,6 +53,16 @@ from src.usecase import (
 )
 
 trading_app = typer.Typer(help="取引・残高・OHLCV 関連コマンド")
+
+
+def _make_exchange_client():
+    """設定に基づいて取引所クライアントを生成するファクトリ。"""
+    cfg = app_config.exchange
+    if cfg.exchange_type == "gmo":
+        return GmoCoinClient(api_key=cfg.gmo_api_key, api_secret=cfg.gmo_api_secret)
+    # bybit fallback
+    from src.infra.crypt.ccxt_client import CcxtClient
+    return CcxtClient(cfg)
 
 
 # ------------------------------------------------------------------
@@ -101,7 +111,7 @@ def setup_asset(
 
 
 async def _sync_ohlcv(asset_id: int, symbol: str, timeframe: str, limit: int) -> None:
-    async with AsyncSessionFactory() as session, CcxtClient(app_config.exchange) as client:
+    async with AsyncSessionFactory() as session, _make_exchange_client() as client:
         uc = SyncOHLCVUseCase(
             ccxt_client=client,
             ohlcv_repo=OHLCVRepositoryImpl(session),
@@ -153,7 +163,7 @@ async def _sync_ohlcv_range(
         pct = total_saved / max(total_candles, 1) * 100
         typer.echo(f"  保存済: {total_saved:,} / {total_candles:,} ({pct:.1f}%)  直近取得: {fetched} 本", err=False)
 
-    async with AsyncSessionFactory() as session, CcxtClient(app_config.exchange) as client:
+    async with AsyncSessionFactory() as session, _make_exchange_client() as client:
         uc = SyncOHLCVUseCase(
             ccxt_client=client,
             ohlcv_repo=OHLCVRepositoryImpl(session),
@@ -200,7 +210,7 @@ def sync_ohlcv_range(
 
 
 async def _sync_balance(account_id: int) -> None:
-    async with AsyncSessionFactory() as session, CcxtClient(app_config.exchange) as client:
+    async with AsyncSessionFactory() as session, _make_exchange_client() as client:
         uc = SyncBalanceUseCase(
             ccxt_client=client,
             balance_repo=BalanceRepositoryImpl(session),
@@ -226,7 +236,7 @@ def sync_balance(
 
 
 async def _sync_positions(account_id: int, exchange_id: int) -> None:
-    async with AsyncSessionFactory() as session, CcxtClient(app_config.exchange) as client:
+    async with AsyncSessionFactory() as session, _make_exchange_client() as client:
         uc = SyncPositionsUseCase(
             ccxt_client=client,
             position_repo=PositionRepositoryImpl(session),
@@ -319,6 +329,8 @@ async def _backtest(
     step: int,
     capital: float,
     fee: float,
+    plot: bool,
+    save_plot: str | None,
 ) -> None:
     async with AsyncSessionFactory() as session:
         uc = RunBacktestUseCase(
@@ -368,6 +380,13 @@ async def _backtest(
             f"pnl={t.pnl_pct * 100:+.3f}%"
         )
 
+    if plot or save_plot:
+        from src.infra.visualization.backtest_plotter import BacktestPlotter
+        plotter = BacktestPlotter()
+        plotter.plot(result, save_path=save_plot, show=plot)
+        if save_plot:
+            typer.echo(f"\nチャートを保存しました: {save_plot}")
+
 
 @trading_app.command("backtest")
 def backtest(
@@ -380,15 +399,19 @@ def backtest(
     step: Annotated[int, typer.Option(help="何足ごとにシグナルを計算するか (LPPLS は重いので 24 推奨)")] = 1,
     capital: Annotated[float, typer.Option(help="初期資本")] = 10_000.0,
     fee: Annotated[float, typer.Option(help="片道フィー率 (例: 0.001 = 0.1%)")] = 0.001,
+    plot: Annotated[bool, typer.Option("--plot/--no-plot", help="チャートを画面表示する")] = False,
+    save_plot: Annotated[str | None, typer.Option("--save-plot", help="チャートを PNG 保存するパス (例: result.png)")] = None,
 ) -> None:
     """ウォークフォワード方式でバックテストを実行し結果を表示する。
 
-    事前に `trading sync-ohlcv` でデータを取得しておく必要があります。
+    事前に `trading sync-ohlcv-range` でデータを取得しておく必要があります。
 
     例:
-        uv run ccxt-crypt trading backtest --asset-id 1 --strategy lppls --timeframe 1d --start 2023-01-01 --end 2023-12-31 --window 252 --step 1
+        uv run ccxt-crypt trading backtest --asset-id 1 --strategy lppls --timeframe 1h --start 2024-01-01 --end 2026-04-17 --window 500
+        uv run ccxt-crypt trading backtest --asset-id 1 --strategy lppls --timeframe 1h --start 2024-01-01 --end 2026-04-17 --window 500 --plot
+        uv run ccxt-crypt trading backtest --asset-id 1 --strategy lppls --timeframe 1h --start 2024-01-01 --end 2026-04-17 --window 500 --save-plot result.png
     """
-    asyncio.run(_backtest(asset_id, strategy, timeframe, start, end, window, step, capital, fee))
+    asyncio.run(_backtest(asset_id, strategy, timeframe, start, end, window, step, capital, fee, plot, save_plot))
 
 
 # ------------------------------------------------------------------
@@ -422,7 +445,7 @@ async def _place_order(
         strategy_run_id=strategy_run_id,
     )
 
-    async with AsyncSessionFactory() as session, CcxtClient(app_config.exchange) as client:
+    async with AsyncSessionFactory() as session, _make_exchange_client() as client:
         uc = PlaceOrderUseCase(
             ccxt_client=client,
             order_repo=OrderRepositoryImpl(session),
@@ -472,7 +495,7 @@ def place_order(
 async def _poll_order(exchange_order_id: str, symbol: str) -> None:
     from src.infra.database.trading import OrderRepositoryImpl
 
-    async with AsyncSessionFactory() as session, CcxtClient(app_config.exchange) as client:
+    async with AsyncSessionFactory() as session, _make_exchange_client() as client:
         uc = PollOrderUseCase(
             ccxt_client=client,
             order_repo=OrderRepositoryImpl(session),
@@ -512,7 +535,7 @@ def poll_order(
 async def _cancel_order(exchange_order_id: str, symbol: str) -> None:
     from src.infra.database.trading import OrderRepositoryImpl
 
-    async with AsyncSessionFactory() as session, CcxtClient(app_config.exchange) as client:
+    async with AsyncSessionFactory() as session, _make_exchange_client() as client:
         uc = CancelOrderUseCase(
             ccxt_client=client,
             order_repo=OrderRepositoryImpl(session),
@@ -636,7 +659,7 @@ async def _live_trade(
 
     notifier = SlackNotifier(app_config.slack)
 
-    async with AsyncSessionFactory() as session, CcxtClient(app_config.exchange) as client:
+    async with AsyncSessionFactory() as session, _make_exchange_client() as client:
         uc = RunLiveUseCase(
             ccxt_client=client,
             ohlcv_repo=OHLCVRepositoryImpl(session),

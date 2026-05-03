@@ -10,11 +10,31 @@ ccxt レスポンスのパースロジックをここに集約する。
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 
 from src.domain.enums.trading import OrderStatus
-from src.infra.crypt.ccxt_client import CcxtClient
+
+
+def _parse_order_status(raw: str) -> OrderStatus:
+    mapping: dict[str, OrderStatus] = {
+        "open": OrderStatus.OPEN,
+        "closed": OrderStatus.CLOSED,
+        "canceled": OrderStatus.CANCELED,
+        "cancelled": OrderStatus.CANCELED,
+        "rejected": OrderStatus.REJECTED,
+        "expired": OrderStatus.EXPIRED,
+    }
+    return mapping.get(raw.lower(), OrderStatus.OPEN)
+
+
+def _order_closed_at(raw_order: dict) -> datetime | None:
+    status = _parse_order_status(raw_order.get("status", ""))
+    if status in (OrderStatus.CLOSED, OrderStatus.CANCELED, OrderStatus.EXPIRED):
+        ts_ms = raw_order.get("lastUpdateTimestamp") or raw_order.get("timestamp")
+        if ts_ms:
+            return datetime.fromtimestamp(int(ts_ms) / 1000, tz=UTC)
+    return None
 
 
 @dataclass(frozen=True)
@@ -44,13 +64,13 @@ class ExchangeOrderParser:
             ドメイン値に変換済みの ParsedOrderResponse。
         """
         exchange_order_id: str = raw["id"]
-        status = CcxtClient.parse_order_status(raw.get("status", "open"))
+        status = _parse_order_status(raw.get("status", "open"))
         filled_amount = _to_decimal(raw.get("filled")) or Decimal("0")
         avg_fill_price = _to_decimal(raw.get("average"))
         fee_info = raw.get("fee") or {}
         fee_cost = _to_decimal(fee_info.get("cost"))
         fee_currency: str | None = fee_info.get("currency") or None
-        closed_at = CcxtClient.order_closed_at(raw)
+        closed_at = _order_closed_at(raw)
 
         return ParsedOrderResponse(
             exchange_order_id=exchange_order_id,

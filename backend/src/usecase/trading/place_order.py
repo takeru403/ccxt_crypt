@@ -23,7 +23,7 @@ from src.domain.enums.trading import OrderSide, OrderStatus, OrderType
 from src.domain.ports.notification.client import NotificationClient, NotificationLevel
 from src.domain.ports.trading.repository import OrderRepository
 from src.domain.value_objects import Currency, Fee, Price, Quantity
-from src.infra.crypt.ccxt_client import CcxtClient
+from src.domain.ports.trading.exchange_client import ExchangeClient
 from src.infra.crypt.exchange_order_parser import ExchangeOrderParser, ParsedOrderResponse
 
 # ------------------------------------------------------------------
@@ -63,7 +63,7 @@ class PlaceOrderUseCase:
 
     def __init__(
         self,
-        ccxt_client: CcxtClient,
+        ccxt_client: ExchangeClient,
         order_repo: OrderRepository,
         notifier: NotificationClient | None = None,
     ) -> None:
@@ -152,7 +152,7 @@ class PollOrderUseCase:
 
     def __init__(
         self,
-        ccxt_client: CcxtClient,
+        ccxt_client: ExchangeClient,
         order_repo: OrderRepository,
     ) -> None:
         self._client = ccxt_client
@@ -199,7 +199,7 @@ class CancelOrderUseCase:
 
     def __init__(
         self,
-        ccxt_client: CcxtClient,
+        ccxt_client: ExchangeClient,
         order_repo: OrderRepository,
         notifier: NotificationClient | None = None,
     ) -> None:

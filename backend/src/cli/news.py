@@ -256,15 +256,16 @@ def measure_impact(
 
 
 async def _analyze_news(asset_id: int, since_hours: int, limit: int) -> None:
-    # LLMClient の具体実装を DI する。
-    # infra/llm/ に実装を追加してここでインポートすること。
-    raise NotImplementedError(
-        "LLM クライアント実装が未作成です。 src/infra/llm/ に LLMClient Protocol を実装してください。"
-    )
+    from src.domain.enums.llm_model import ClaudeModel
+    from src.domain.llm.news_analyst.analyzer import NewsAnalyst
+    from src.infra.llm.openai_client import OpenAILLMClient
 
-    async with AsyncSessionFactory() as session:  # noqa: unreachable
+    llm_client = OpenAILLMClient(app_config.openai)
+    analyst = NewsAnalyst(llm_client=llm_client, model=ClaudeModel.SONNET_4_6)
+
+    async with AsyncSessionFactory() as session:
         uc = AnalyzeNewsUseCase(
-            llm_client=...,  # type: ignore[arg-type]
+            analyst=analyst,
             norm_repo=NormalizedNewsRepositoryImpl(session),
             analysis_repo=NewsAnalysisRepositoryImpl(session),
             notifier=SlackNotifier(app_config.slack),

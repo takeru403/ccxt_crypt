@@ -10,7 +10,7 @@ default:
     @echo "setup                                            : 開発環境を作成（uv sync）"
     @echo ""
     @echo "--- DB（ローカル Docker）---"
-    @echo "db-up                                            : PostgreSQL を Docker で起動（localhost:5433）"
+    @echo "db-up                                            : PostgreSQL を Docker で起動（localhost:5434）"
     @echo "db-down                                          : PostgreSQL を停止"
     @echo "db-psql                                          : ローカル DB に psql で接続"
     @echo "db-seed                                          : insert_test_data.sql をローカル DB へ投入"
@@ -56,7 +56,7 @@ db-up:
     docker compose -f "{{ compose }}" up -d postgres
     @echo "PostgreSQL 起動待機中..."
     @docker compose -f "{{ compose }}" exec postgres sh -c 'until pg_isready -U postgres -d ccxt_crypt; do sleep 1; done'
-    @echo "PostgreSQL 起動完了 (localhost:5433 / DB: ccxt_crypt)"
+    @echo "PostgreSQL 起動完了 (localhost:5434 / DB: ccxt_crypt)"
 
 db-down:
     docker compose -f "{{ compose }}" down

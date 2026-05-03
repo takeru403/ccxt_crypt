@@ -8,7 +8,7 @@ from decimal import Decimal
 from src.domain.entity.trading import BalanceEntity
 from src.domain.ports.trading import BalanceRepository
 from src.domain.value_objects import Currency, Quantity
-from src.infra.crypt.ccxt_client import CcxtClient
+from src.domain.ports.trading.exchange_client import ExchangeClient
 
 
 class SyncBalanceUseCase:
@@ -20,7 +20,7 @@ class SyncBalanceUseCase:
 
     def __init__(
         self,
-        ccxt_client: CcxtClient,
+        ccxt_client: ExchangeClient,
         balance_repo: BalanceRepository,
     ) -> None:
         self._ccxt = ccxt_client

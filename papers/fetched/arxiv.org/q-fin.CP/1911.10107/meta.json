@@ -1,0 +1,38 @@
+{
+  "id": "1911.10107",
+  "title": "Deep Reinforcement Learning for Trading",
+  "authors": [
+    "Zihao Zhang",
+    "Stefan Zohren",
+    "Stephen Roberts"
+  ],
+  "abstract": "We adopt Deep Reinforcement Learning algorithms to design trading strategies for continuous futures contracts. Both discrete and continuous action spaces are considered and volatility scaling is incorporated to create reward functions which scale trade positions based on market volatility. We test our algorithms on the 50 most liquid futures contracts from 2011 to 2019, and investigate how performance varies across different asset classes including commodities, equity indices, fixed income and FX markets. We compare our algorithms against classical time series momentum strategies, and show that our method outperforms such baseline models, delivering positive profits despite heavy transaction costs. The experiments show that the proposed algorithms can follow large market trends without changing positions and can also scale down, or hold, through consolidation periods.",
+  "published": "2019-11-22",
+  "category": "q-fin.CP",
+  "pdf_url": "https://arxiv.org/pdf/1911.10107v1",
+  "keywords": [
+    "deep reinforcement learning",
+    "trading strategy",
+    "futures contracts",
+    "continuous action space",
+    "volatility scaling",
+    "time series momentum",
+    "transaction costs",
+    "asset classes",
+    "algorithmic trading",
+    "financial markets"
+  ],
+  "keywords_ja": [
+    "深層強化学習",
+    "取引戦略",
+    "先物契約",
+    "連続行動空間",
+    "ボラティリティスケーリング",
+    "時系列モメンタム",
+    "取引コスト",
+    "資産クラス",
+    "アルゴリズム取引",
+    "金融市場"
+  ],
+  "added_at": "2026-05-03T12:28:46Z"
+}
