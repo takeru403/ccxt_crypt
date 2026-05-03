@@ -209,9 +209,7 @@ class GmoCoinClient:
 
     _FETCH_CONCURRENCY: int = 5  # 同時 HTTP リクエスト上限
 
-    async def _fetch_dates_parallel(
-        self, symbol: str, interval: str, dates: list[str]
-    ) -> list[dict]:
+    async def _fetch_dates_parallel(self, symbol: str, interval: str, dates: list[str]) -> list[dict]:
         """日付リストを asyncio.Semaphore で並列フェッチして生行リストを返す。"""
         sem = asyncio.Semaphore(self._FETCH_CONCURRENCY)
 
@@ -273,13 +271,15 @@ class GmoCoinClient:
             for p in (body.get("data") or {}).get("list", []) or []:
                 if float(p.get("size", 0) or 0) > 0:
                     # ccxt 互換 dict に変換
-                    result.append({
-                        "symbol": sym,
-                        "side": p.get("side", "").lower(),
-                        "contracts": float(p.get("size", 0) or 0),
-                        "entryPrice": float(p.get("price", 0) or 0) or None,
-                        "unrealizedPnl": float(p.get("lossGain", 0) or 0) or None,
-                    })
+                    result.append(
+                        {
+                            "symbol": sym,
+                            "side": p.get("side", "").lower(),
+                            "contracts": float(p.get("size", 0) or 0),
+                            "entryPrice": float(p.get("price", 0) or 0) or None,
+                            "unrealizedPnl": float(p.get("lossGain", 0) or 0) or None,
+                        }
+                    )
         return result
 
     # ------------------------------------------------------------------

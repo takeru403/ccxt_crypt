@@ -21,9 +21,9 @@ from decimal import Decimal
 from src.domain.entity.trading.order import OrderEntity
 from src.domain.enums.trading import OrderSide, OrderStatus, OrderType
 from src.domain.ports.notification.client import NotificationClient, NotificationLevel
+from src.domain.ports.trading.exchange_client import ExchangeClient
 from src.domain.ports.trading.repository import OrderRepository
 from src.domain.value_objects import Currency, Fee, Price, Quantity
-from src.domain.ports.trading.exchange_client import ExchangeClient
 from src.infra.crypt.exchange_order_parser import ExchangeOrderParser, ParsedOrderResponse
 
 # ------------------------------------------------------------------

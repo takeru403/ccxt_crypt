@@ -7,8 +7,8 @@ from decimal import Decimal
 
 from src.domain.entity.trading import BalanceEntity
 from src.domain.ports.trading import BalanceRepository
-from src.domain.value_objects import Currency, Quantity
 from src.domain.ports.trading.exchange_client import ExchangeClient
+from src.domain.value_objects import Currency, Quantity
 
 
 class SyncBalanceUseCase:

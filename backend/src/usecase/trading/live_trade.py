@@ -51,11 +51,11 @@ from decimal import Decimal
 from src.domain.enums.strategy import SignalDirection
 from src.domain.enums.trading import OrderSide, OrderStatus, OrderType
 from src.domain.ports.notification.client import NotificationClient, NotificationLevel
+from src.domain.ports.trading.exchange_client import ExchangeClient
 from src.domain.ports.trading.repository import BalanceRepository, OHLCVRepository, OrderRepository
 from src.domain.services.risk import RiskManager
 from src.domain.value_objects.risk_config import RiskConfig
 from src.domain.value_objects.strategy_context import StrategyContext
-from src.domain.ports.trading.exchange_client import ExchangeClient
 from src.usecase.trading.place_order import (
     CancelOrderInput,
     CancelOrderUseCase,

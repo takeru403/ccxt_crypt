@@ -62,6 +62,7 @@ def _make_exchange_client():
         return GmoCoinClient(api_key=cfg.gmo_api_key, api_secret=cfg.gmo_api_secret)
     # bybit fallback
     from src.infra.crypt.ccxt_client import CcxtClient
+
     return CcxtClient(cfg)
 
 
@@ -382,6 +383,7 @@ async def _backtest(
 
     if plot or save_plot:
         from src.infra.visualization.backtest_plotter import BacktestPlotter
+
         plotter = BacktestPlotter()
         plotter.plot(result, save_path=save_plot, show=plot)
         if save_plot:
@@ -400,7 +402,9 @@ def backtest(
     capital: Annotated[float, typer.Option(help="初期資本")] = 10_000.0,
     fee: Annotated[float, typer.Option(help="片道フィー率 (例: 0.001 = 0.1%)")] = 0.001,
     plot: Annotated[bool, typer.Option("--plot/--no-plot", help="チャートを画面表示する")] = False,
-    save_plot: Annotated[str | None, typer.Option("--save-plot", help="チャートを PNG 保存するパス (例: result.png)")] = None,
+    save_plot: Annotated[
+        str | None, typer.Option("--save-plot", help="チャートを PNG 保存するパス (例: result.png)")
+    ] = None,
 ) -> None:
     """ウォークフォワード方式でバックテストを実行し結果を表示する。
 
