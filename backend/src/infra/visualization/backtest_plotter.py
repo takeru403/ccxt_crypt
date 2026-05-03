@@ -85,7 +85,7 @@ class BacktestPlotter:
         ax.axhline(result.initial_capital, color="gray", linestyle="--", linewidth=0.8, label="Initial capital")
 
         # トレードのエントリー・エグジットをマーク
-        for trade in result.trades:
+        for _trade in result.trades:
             # equity_curve のインデックスとトレード時刻の対応は step 単位のため近似表示
             ax.axvline(x=0, alpha=0)  # ダミー（後で refinement 可）
 
